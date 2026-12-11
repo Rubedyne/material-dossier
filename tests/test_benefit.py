@@ -60,3 +60,30 @@ def test_each_not_reported_member_alone_blocks_l3():
 def test_complete_efficacy_result_does_not_block_l3_on_this_reason():
     d = json.loads((ROOT / "examples" / "01-humectant-active.json").read_text())
     assert "a result does not report its tested system, concentration or comparator" not in cd.conformance(d, V, [])[1]["L3"]
+
+
+REASON = "a result does not report its tested system, concentration or comparator"
+NR = {"kind": "not_reported", "material_conc": "not_reported"}
+
+
+def test_efficacy_dataset_not_reported_blocks_l3():
+    d = copy.deepcopy(json.loads((ROOT / "examples" / "01-humectant-active.json").read_text()))
+    d["datasets"][0]["subject"] = dict(NR)
+    d["conformance_level"] = "L2"
+    R, info = cd.check(d, V, SCHEMA, ROOT / "examples" / "sources")
+    assert not R.errors, R.errors
+    assert info["computed_level"] == "L2" and REASON in cd.conformance(d, V, [])[1]["L3"]
+
+
+def test_efficacy_series_not_reported_blocks_l3():
+    d = copy.deepcopy(json.loads((ROOT / "examples" / "01-humectant-active.json").read_text()))
+    d["datasets"][0]["series"][0]["subject"] = dict(NR)
+    assert REASON in cd.conformance(d, V, [])[1]["L3"]
+
+
+def test_series_not_reported_needs_no_quote_but_a_number_does():
+    el = {"id": "ds", "evidence": [{"source": "doc", "page": 1, "quote": "x", "supports": ["/series"]}],
+          "series": [{"id": "s", "subject": dict(NR)}]}
+    assert not [p for p, _ in cd.leaves(el) if "/subject/" in p]
+    el["series"][0]["subject"] = {"kind": "dilution", "material_conc": {"value": 3}}
+    assert any(p.endswith("/subject/material_conc/value") for p, _ in cd.leaves(el))

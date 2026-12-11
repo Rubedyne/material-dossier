@@ -71,6 +71,7 @@ _SENTENCE_END = re.compile(r"[.!?;](?=\s)|\n")
 _DECREASE = re.compile(r"(?<![^\W\d_])(?:" + "|".join(map(re.escape, DECREASE_WORDS)) + r")(?![^\W\d_])")
 # The members of an efficacy result that may be the string "not_reported" and need no quote (SPEC 7.3 coverage).
 NOT_REPORTED_LEAVES = ("/subject/kind", "/subject/material_conc", "/comparison/vs")
+_SERIES_NOT_REPORTED = re.compile(r"/series/\d+/subject/(kind|material_conc)")
 # Numbers written as words (SPEC 7.3 rule 2), one to twelve, English, German, French, Hungarian and Italian, in the
 # folded, case-folded form `norm` gives; a word stands alone. Left out: the indefinite articles that also mean one
 # (ein, un, uno, egy) and words with another
@@ -410,7 +411,8 @@ def leaves(node, path=""):
         for k, v in node.items():
             if k in EXEMPT or k.startswith("x-"):
                 continue
-            if v == "not_reported" and f"{path}/{k}" in NOT_REPORTED_LEAVES:
+            if v == "not_reported" and (f"{path}/{k}" in NOT_REPORTED_LEAVES
+                                        or _SERIES_NOT_REPORTED.fullmatch(f"{path}/{k}")):
                 continue  # nothing to quote: the source does not say (SPEC 7.3)
             yield from leaves(v, f"{path}/{k}")
     elif isinstance(node, list):
@@ -911,7 +913,7 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
             R.err(w, "sustainability: method.standard is required")
     for i, d in enumerate(doc.get("datasets", [])):
         keys = {a["key"] for a in d["axes"]}
-        eff = any("efficacy" in (key_term(V, k) or {}).get("views", []) for k in keys if not is_x(k))
+        eff = efficacy_dataset(V, d)
         not_reported_rules(f"/datasets/{i}({d['id']})", d, d.get("subject"), eff)
         for s_ in d["series"]:
             not_reported_rules(f"/datasets/{i}({d['id']})/series/{s_['id']}", {}, s_.get("subject"), eff)
@@ -965,6 +967,11 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
     return R, info
 
 
+def efficacy_dataset(V, d):
+    """A dataset with an efficacy axis."""
+    return any("efficacy" in (key_term(V, a["key"]) or {}).get("views", []) for a in d["axes"] if not is_x(a["key"]))
+
+
 def conformance(doc, V, usage_missing):
     props = doc.get("properties", [])
     why = {"L1": list(usage_missing), "L2": [], "L3": []}
@@ -1006,6 +1013,10 @@ def conformance(doc, V, usage_missing):
     if any("not_reported" in (((p.get("subject") or {}).get("kind")), (p.get("subject") or {}).get("material_conc"),
                              (p.get("comparison") or {}).get("vs"))
            for p in props if "efficacy" in (key_term(V, p["key"]) or {}).get("views", [])):
+        why["L3"].append("a result does not report its tested system, concentration or comparator")
+    elif any("not_reported" in (s_.get("kind"), s_.get("material_conc"))
+             for d in doc.get("datasets", []) if efficacy_dataset(V, d)
+             for s_ in [d.get("subject") or {}] + [x.get("subject") or {} for x in d["series"]]):
         why["L3"].append("a result does not report its tested system, concentration or comparator")
     if (doc.get("declarations") or {}).get("negative_results_included") is not True:
         why["L3"].append("declarations.negative_results_included is not true")
