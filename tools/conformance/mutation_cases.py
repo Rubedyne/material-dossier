@@ -69,6 +69,15 @@ case("basis content with a scope", e6, lambda d: prop(d, "basis-ag").update(scop
 case("analyte not covered by evidence", e6, lambda d: prop(d, "basis-ag")["evidence"][0].update(supports=["/value", "/unit"]), "no evidence covers /analyte", src)
 case("quote does not name the analyte", e6, lambda d: (prop(d, "basis-ag").update(value={"limit": {"op": "<=", "value": 2.5}}), prop(d, "basis-ag")["evidence"][0].update(quote="max. 2.5 %")), "the analyte element.ag", src)
 case("ISO 16128 index above 100 % (158 % is 1.58 in the canonical unit 1)", e1, lambda d: prop(d, "noi").update(unit="%", value={"exact": 158}), "plausible")
+NR = {"kind": "not_reported", "material_conc": "not_reported"}
+case("not_reported subject outside efficacy", e1, lambda d: prop(d, "tox-hript").update(subject=dict(NR)), "not_reported is allowed only for efficacy results")
+case("safety result with concentration not_reported", e1, lambda d: prop(d, "tox-hript")["subject"].update(material_conc="not_reported"), "safety: the test concentration is required")
+case("safety result with concentration not_reported (efficacy-only rule)", e1, lambda d: prop(d, "tox-hript")["subject"].update(material_conc="not_reported"), "not_reported is allowed only for efficacy results")
+case("rheology dilution with concentration not_reported", e2, lambda d: next(p for p in d["properties"] if p["subject"]["kind"] == "dilution")["subject"].update(material_conc="not_reported"), "not_reported is allowed only for efficacy results")
+case("dataset subject with kind not_reported", e2, lambda d: d["datasets"][0].update(subject=dict(NR)), "not_reported is allowed only for efficacy results")
+case("SPF with subject not_reported", e3, lambda d: prop(d, "spf-f1").update(subject=dict(NR)), "tied to a test formulation")
+case("not_reported system with a stated concentration", e1, lambda d: prop(d, "eff-hydration").update(subject={"kind": "not_reported", "material_conc": {"value": 3, "unit": "%", "basis": "as_supplied"}}), "subject.kind not_reported requires material_conc not_reported")
+case("not_reported comparator with a reference", e1, lambda d: prop(d, "eff-hydration")["comparison"].update(vs="not_reported"), "comparison.vs not_reported takes no ref")
 print()
 m, x, c = e1, e4, e5
 m2 = copy.deepcopy(m); m2["version"] += 1

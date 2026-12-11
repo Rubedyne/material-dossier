@@ -874,11 +874,19 @@
             "dilution",
             "formulation",
             "biological_system",
-            "reference_material"
+            "reference_material",
+            "not_reported"
           ]
         },
         "material_conc": {
-          "$ref": "#/$defs/concentration"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/concentration"
+            },
+            {
+              "const": "not_reported"
+            }
+          ]
         },
         "medium": {
           "$ref": "#/$defs/shortText"
@@ -1501,7 +1509,8 @@
                 "placebo",
                 "vehicle",
                 "untreated",
-                "benchmark"
+                "benchmark",
+                "not_reported"
               ]
             },
             "ref": {

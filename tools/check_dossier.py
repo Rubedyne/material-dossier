@@ -62,6 +62,15 @@ LIMIT_WORDS = {
           "größer als", "supérieur à", "plus de", "felett", "több mint", "nagyobb mint", "superiore a", "più di",
           "oltre"),
 }
+# Wordings of a decrease (SPEC 7.3 rule 2): within the same sentence before a number they prove its negative
+# reading ("reduces pore size by 23 %" proves -23), in the folded, case-folded form `norm` gives; a word stands alone.
+DECREASE_WORDS = ("reduce", "reduces", "reduced", "reduction", "decrease", "lower", "less", "minus",
+                  "reduziert", "verringert", "weniger", "réduit", "diminue",
+                  "csökkent", "csökkenti", "csökkenés", "kevesebb", "riduce", "diminuisce")
+_SENTENCE_END = re.compile(r"[.!?;](?=\s)|\n")
+_DECREASE = re.compile(r"(?<![^\W\d_])(?:" + "|".join(map(re.escape, DECREASE_WORDS)) + r")(?![^\W\d_])")
+# The members of an efficacy result that may be the string "not_reported" and need no quote (SPEC 7.3 coverage).
+NOT_REPORTED_LEAVES = ("/subject/kind", "/subject/material_conc", "/comparison/vs")
 # Numbers written as words (SPEC 7.3 rule 2), one to twelve, English, German, French, Hungarian and Italian, in the
 # folded, case-folded form `norm` gives; a word stands alone. Left out: the indefinite articles that also mean one
 # (ein, un, uno, egy) and words with another
@@ -300,6 +309,13 @@ def _signed(text: str, start: int, value: float) -> float:
     return value if rest and rest[-1].isdigit() else -value
 
 
+def _after_decrease_word(text: str, start: int) -> bool:
+    """A decrease word stands in the same sentence before the number at `start` of `text`."""
+    before = fold(text[:start]).casefold()
+    ends = list(_SENTENCE_END.finditer(before))
+    return _DECREASE.search(before[ends[-1].end():] if ends else before) is not None
+
+
 def number_readings(quote: str, *, page: str | None = None, plausible=None) -> list[float]:
     """The numbers a quote proves (SPEC 7.3 rule 2). `page` is the text of the quote's page (its decimal mark),
     `plausible(x) -> bool` the plausible range of the number's key, when there is one."""
@@ -335,8 +351,13 @@ def number_readings(quote: str, *, page: str | None = None, plausible=None) -> l
             if re.fullmatch(r"[1-9]\d{0,2}", groups[0]) and all(len(g) == 3 for g in groups[1:-1]):
                 values = [float("".join(groups[:-1]) + "." + groups[-1])]
         out += [_signed(text, m.start(), v) for v in values]
+        if _after_decrease_word(text, m.start()):  # "reduces ... by 23 %": the plain reading stays
+            out += [-v for v in values if _signed(text, m.start(), v) > 0]
     for m in _SPACE_GROUPS.finditer(text):  # "15 000", "1 500 000"
-        out.append(_signed(text, m.start(), float(re.sub(r"\D", "", m.group()))))
+        v = _signed(text, m.start(), float(re.sub(r"\D", "", m.group())))
+        out.append(v)
+        if v > 0 and _after_decrease_word(text, m.start()):
+            out.append(-v)
     words = norm(quote)
     for n, spellings in NUMBER_WORDS.items():  # "TWO years", "drei Monate"
         if any(re.search(rf"(?<![^\W\d_]){re.escape(w)}(?![^\W\d_])", words) for w in spellings):
@@ -389,6 +410,8 @@ def leaves(node, path=""):
         for k, v in node.items():
             if k in EXEMPT or k.startswith("x-"):
                 continue
+            if v == "not_reported" and f"{path}/{k}" in NOT_REPORTED_LEAVES:
+                continue  # nothing to quote: the source does not say (SPEC 7.3)
             yield from leaves(v, f"{path}/{k}")
     elif isinstance(node, list):
         for i, v in enumerate(node):
@@ -810,6 +833,19 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
         m = p.get("method") or {}
         return "standard" in m or m.get("non_standard") is True
 
+    def not_reported_rules(w, el, subj, efficacy):
+        """`not_reported` as a subject kind, a concentration or a comparator is for efficacy results only (SPEC 5.5.3,
+        6.4); the two members that go together are checked for every element that uses them."""
+        if not subj:
+            return
+        if not efficacy and "not_reported" in (subj.get("kind"), subj.get("material_conc")):
+            R.err(w, "not_reported is allowed only for efficacy results")
+        if subj.get("kind") == "not_reported" and subj.get("material_conc") != "not_reported":
+            R.err(w, "subject.kind not_reported requires material_conc not_reported")
+        cmp_ = el.get("comparison") or {}
+        if cmp_.get("vs") == "not_reported" and "ref" in cmp_:
+            R.err(w, "comparison.vs not_reported takes no ref")
+
     for i, p in enumerate(doc.get("properties", [])):
         w = f"/properties/{i}({p['id']})"
         key, subj = p["key"], p["subject"]
@@ -837,6 +873,10 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
                 R.err(w, "efficacy: study is required")
             if subj["kind"] == "neat" and "material_conc" not in subj:
                 pass
+            elif subj.get("material_conc") == "not_reported":
+                pass  # a brochure-level result says only that the source does not state it (SPEC 6.4)
+            elif subj["kind"] == "not_reported":
+                pass  # the pair rule below demands material_conc not_reported
             elif "material_conc" not in subj and not subject_line(subj.get("formulation")):
                 R.err(w, "efficacy: the concentration of the material in the tested system is required")
             for req in ("comparison", "statistics", "outcome"):
@@ -852,6 +892,7 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
             if key == "rheology.viscosity" and subj["kind"] in ("dilution", "formulation") \
                     and not ({"shear_rate", "rotation_speed"} & set(conds)):
                 R.err(w, "rheology: shear_rate or rotation_speed is required")
+        not_reported_rules(w, p, subj, "efficacy" in views)
         if key == "micro.mic":
             o = conds.get("organism")
             if not o or "ref_id" not in o:
@@ -861,7 +902,8 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
         if "safety" in views:
             if not has_method(p):
                 R.err(w, "safety: method.standard (or non_standard: true) is required")
-            if subj["kind"] not in ("neat", "reference_material") and "material_conc" not in subj:
+            if subj["kind"] not in ("neat", "reference_material") \
+                    and subj.get("material_conc", "not_reported") == "not_reported":
                 R.err(w, "safety: the test concentration is required")
         if key.startswith("origin.") and "index" in key and not has_method(p):
             R.err(w, "sustainability: method.standard is required for an ISO 16128 index")
@@ -869,6 +911,10 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
             R.err(w, "sustainability: method.standard is required")
     for i, d in enumerate(doc.get("datasets", [])):
         keys = {a["key"] for a in d["axes"]}
+        eff = any("efficacy" in (key_term(V, k) or {}).get("views", []) for k in keys if not is_x(k))
+        not_reported_rules(f"/datasets/{i}({d['id']})", d, d.get("subject"), eff)
+        for s_ in d["series"]:
+            not_reported_rules(f"/datasets/{i}({d['id']})/series/{s_['id']}", {}, s_.get("subject"), eff)
         if "rheology.viscosity" in keys:
             for s in d["series"]:
                 have = keys | {c["key"] for c in conditions_of(d, s)}
@@ -957,6 +1003,10 @@ def conformance(doc, V, usage_missing):
     if any((p.get("statistics") or {}).get("significant") == "not_reported" for p in props
            if "efficacy" in (key_term(V, p["key"]) or {}).get("views", [])):
         why["L3"].append("a result does not report significance")
+    if any("not_reported" in (((p.get("subject") or {}).get("kind")), (p.get("subject") or {}).get("material_conc"),
+                             (p.get("comparison") or {}).get("vs"))
+           for p in props if "efficacy" in (key_term(V, p["key"]) or {}).get("views", [])):
+        why["L3"].append("a result does not report its tested system, concentration or comparator")
     if (doc.get("declarations") or {}).get("negative_results_included") is not True:
         why["L3"].append("declarations.negative_results_included is not true")
     if doc["completeness"] != "full":

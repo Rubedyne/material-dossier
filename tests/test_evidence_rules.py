@@ -158,3 +158,49 @@ def test_limit_wordings(op, quote):
 def test_a_limit_word_stands_alone():
     assert not cd.has_word("10 minutes", "min") and cd.has_word("10 min", "min")
     assert not cd.has_word("ungeöffnet", "unter") and not cd.has_word("Überblick", "über")
+
+
+# ---- not_reported members and decrease wordings ----
+
+def _eff(quote, supports, **member):
+    return {"id": "p", "key": "efficacy.pore_size", "evidence": [{"source": "doc", "page": 1, "quote": quote,
+                                                                     "supports": supports}], **member}
+
+
+def test_not_reported_needs_no_quote():
+    el = _eff("reduces pore size by 23 %", ["/value", "/unit"],
+              subject={"kind": "not_reported", "material_conc": "not_reported"},
+              comparison={"vs": "not_reported"}, value={"exact": -23}, unit="%")
+    assert _errors(el) == []
+
+
+def test_a_numeric_concentration_absent_from_the_quote_still_fails():
+    el = _eff("reduces pore size by 23 %", ["/value", "/unit", "/subject"],
+              subject={"kind": "dilution", "material_conc": {"value": 3, "unit": "%", "basis": "as_supplied"}},
+              value={"exact": -23}, unit="%")
+    assert any("the number 3 at /subject/material_conc/value" in e for e in _errors(el))
+
+
+def test_not_reported_is_exempt_only_at_its_three_leaves():
+    # the exemption is by leaf and value: a not_reported string elsewhere still needs a covering quote
+    el = _eff("reduces pore size by 23 %", ["/value", "/unit"], value={"exact": -23}, unit="%",
+              method={"name": "not_reported"})
+    assert any("no evidence covers /method/name" in e for e in _errors(el))
+
+
+@pytest.mark.parametrize("quote, proves", [
+    ("reduces visible pore size by 23 % after 28 days", True),
+    ("Pore size reduction of 23 %", True),
+    ("csökkenti a pórusméretet 23 %-kal", True),
+    ("réduit la taille des pores de 23 %", True),
+    ("Increases hydration by 23 %", False),
+    ("23 %", False),
+    ("Reduces redness. Hydration up by 23 %", False),   # the decrease word is in another sentence
+    ("Predicted pore size 23 %", False),                 # "reduce" must stand alone, not inside "Predicted"
+])
+def test_decrease_words_prove_a_negative_number(quote, proves):
+    assert cd.number_in_quote(-23, quote) is proves
+
+
+def test_decrease_word_keeps_the_plain_reading():
+    assert cd.number_in_quote(23, "reduces pore size by 23 %")

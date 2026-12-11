@@ -131,7 +131,7 @@ To run every check at once:
 It checks the schemas and vocabularies (with duplicate keys, the vocabulary index and the `$id` layout), every
 example, the endpoint index and the conformance cases: the broken variants the checker must reject, the precedence
 cases, the evidence rule 6 vectors and the Annex basis phrase map. It prints one `PASS` or `FAIL` line per check,
-reports `55/55 expectations met` for the conformance cases, ends with `PASS: 0 failed check(s)` and exits 0.
+reports `63/63 expectations met` for the conformance cases, ends with `PASS: 0 failed check(s)` and exits 0.
 
 The tests need the dev requirements:
 

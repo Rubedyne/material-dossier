@@ -599,7 +599,10 @@ carry `evidence[]`, unless it is marked `curated: true`.
 that are identifiers, references or classification, which a quote cannot prove deterministically: `id`, `as_of`,
 `visibility`, `note`, `key`, `basis`, `kind`, `role`, `outcome`, `effect`, `scheme`, `status`, `code`,
 `significant`, `as_written`, `disclosure`, `points_origin`, `type`, `scale`, `phase`, `function`, `product_type`,
-`product_form`, all references to other elements, and extension members. (The exact list is the constant `EXEMPT`
+`product_form`, all references to other elements, and extension members. The string `not_reported` at
+`/subject/material_conc`, `/subject/kind` and `/comparison/vs` of an efficacy result needs no quote: the source
+does not say, so there is nothing to quote; a concentration with a number at the same place is covered as any other
+number. (The exact list is the constant `EXEMPT`
 in `tools/check_dossier.py`.) `analyte` is the exception to this list: its `code` is classification, but the
 member is covered explicitly by rule 6. Consumers SHOULD show a human reviewer which members are proven and which
 are the extractor's classification.
@@ -631,6 +634,12 @@ are the extractor's classification.
      English, German, French, Hungarian and Italian (the constant `NUMBER_WORDS` in `tools/check_dossier.py`).
      Indefinite articles that also mean one ("ein", "un", "uno", "egy") and words with another common meaning
      ("due", "hat", "hét", "neuf", "sept") prove nothing;
+   - a number that follows a decrease wording in the same sentence also proves its negative: "reduces visible pore
+     size by 23 % after 28 days" proves -23 (and 23, as "reduce to 5" cannot be told from "reduce by 5"). The
+     wordings are "reduce", "reduces", "reduced", "reduction", "decrease", "lower", "less", "minus"; "reduziert",
+     "verringert", "weniger"; "réduit", "diminue"; "csökkent", "csökkenti", "csökkenés", "kevesebb"; "riduce",
+     "diminuisce" (the constant `DECREASE_WORDS` in `tools/check_dossier.py`), each standing alone. A sentence ends
+     at ".", "!", "?", ";" before whitespace or at a line break. "Increases by 23 %" and a bare "23 %" do not prove -23;
 3. each covered **unit** occurs in at least one of its quotes, in a spelling listed in `vocab/units.json`
    (`aliases`, compared after the normalisation of rule 1); the unit `1` is exempt, also from coverage. A spelling
    in `aliases_after_number` counts only directly after a digit or one space after it, with no letter or digit
