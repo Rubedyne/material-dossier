@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Standard version | 1.0 (public draft 7 for feedback, 2026-11-27; tag v1.0.0-draft.7) |
+| Standard version | 1.0 (public draft 8 for feedback, 2026-12-11; tag v1.0.0-draft.8) |
 | Vocabulary version | 1.0 |
 | Schema | `schema/dossier.schema.json`, `$id` `https://rubedyne.com/schemas/material-dossier/1.0/dossier.schema.json` |
 | Licence | This text: CC BY 4.0. Schemas, vocabularies and tools: Apache-2.0. See `LICENSE.md`. |

@@ -1,6 +1,6 @@
 # Rubedyne Material Dossier — rövid áttekintés
 
-Állapot: **1.0, véleményezésre bocsátott 7. nyilvános tervezet (tag: v1.0.0-draft.7).**
+Állapot: **1.0, véleményezésre bocsátott 8. nyilvános tervezet (tag: v1.0.0-draft.8).**
 
 ## Mi ez
 

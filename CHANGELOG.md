@@ -5,6 +5,24 @@ Within 1.x both only add (SPEC.md sections 13.2 and 13.3).
 
 ## Standard
 
+### 1.0 — public draft 8, 2026-12-11
+
+Tag `v1.0.0-draft.8`. Brochures that name a benefit without a measurement can now be extracted without inventing
+numbers. Every draft-7 dossier stays valid, at the same level; examples 01 to 06 check exactly as before.
+
+- New property key `profile.benefit` (view `profile`, nominal, a term of `endpoints`): the benefit the publisher
+  presents the material as acting on, coded by endpoint (SPEC 5.5.3, 6.2). It is not the `benefit` statement kind.
+- An efficacy result taken from a brochure may leave the concentration, the comparator and the tested system
+  unreported: `material_conc`, `comparison.vs` and `subject.kind` accept `not_reported` in the efficacy view only,
+  never in another view (SPEC 5.5.6, 6.4). Such a result needs no quote for the missing part, and a dossier with one
+  does not reach L3.
+- Rule 2 (SPEC 7.3): a decrease wording ("reduces", "reduziert", "réduit", "csökkent", "riduce", ...) in the same
+  sentence before the number proves a negative value: "reduces pore size by 23 %" proves -23; "increases by 23 %" and
+  a bare "23 %" do not (the constant `DECREASE_WORDS`).
+- Example 07 (`examples/07-extracted-active-brochure.json`, L1) and 11 more conformance expectations (63 in all).
+- Vocabulary files carry an `issued` date; a vocabulary file that changes gets its `issued` bumped to the date of
+  the release (`property-keys.json` and `index.json` now say 2026-12-11).
+
 ### 1.0 — public draft 7, 2026-11-27
 
 Tag `v1.0.0-draft.7`. The evidence check of extracted dossiers (SPEC 7.3 rules 2 and 3) accepts two more ways
@@ -158,6 +176,9 @@ relative forms that stoichiometry decides are left out on purpose). `property-ke
 `origin.organic_index`, `origin.organic_origin_index`) move from `dimensionless` to `fraction`; their meaning and
 their bounds 0 to 1 are unchanged. `dimensionless` itself takes no percent (HLB, SPF, refractive index). Now 24
 vocabulary files, 896 terms.
+
+2026-12-11 (draft 8): `property-keys`: new key `profile.benefit` (nominal, set `endpoints`, view `profile`); `issued` of
+`property-keys.json` and `index.json` is now 2026-12-11. Now 24 vocabulary files, 897 terms.
 
 2026-11-27 (draft 7): `units`: `aliases` add `germs/g`, `germes/g` ([CFU]/g) and `germs/ml`, `germes/ml`
 ([CFU]/mL); the new member `aliases_after_number` holds `c` and `oc` for `Cel` (SPEC 7.3 rule 3). No term changes: 24
