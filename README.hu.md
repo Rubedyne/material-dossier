@@ -40,7 +40,7 @@ kötelező `subject` (mit mértek), és pontosan egy értékforma (pont, tartom�
 | `SPEC.md` | A normatív specifikáció (angol, RFC 2119). |
 | `schema/` | JSON Schema: dosszié, végpont-index, szótárfájl. |
 | `vocab/` | 24 szótárfájl, 896 kulcs (funkciók, végpontok, tulajdonság-kulcsok kanonikus egységgel, módszerek, tanúsítványok …). |
-| `examples/` | Hét kitalált dosszié és egy végpont-index; mind átmegy az ellenőrzésen. A 06-os kivonatolt példa egy titán-dioxidra vitt ezüst-kloridé, szabályozott bázis tartalmával. |
+| `examples/` | Nyolc kitalált dosszié és egy végpont-index; mind átmegy az ellenőrzésen. A 06-os kivonatolt példa egy titán-dioxidra vitt ezüst-kloridé, szabályozott bázis tartalmával; a 07-es egy brosúra-szintű eredmény (nem közölt tesztrendszerrel, koncentrációval és összehasonlítóval). |
 | `guides/publisher-guide.md` | Gyakorlati útmutató gyártóknak: brosúra/TDS → dosszié, mezőnként; gyakori hibák; szintenkénti ellenőrzőlista. |
 | `tools/check_dossier.py` | Referencia-ellenőrző (nem normatív): séma, szótár, nézet-szabályok, idézet-ellenőrzés, használati nézet, index-hash. |
 | `tools/conformance/` | `run_all.py` (minden ellenőrzést lefuttat), `mutation_cases.py` (a megfelelőségi esetek), `rule6_vectors.json` (az evidence 6. szabályának tesztidézetei), `regulated_basis_phrases.json` és a forráslistája (az Annex-báziskifejezések térképe), `check_identity.py` (ellenőrzi, hogy minden commit a projekt azonosítójával készült-e). |

@@ -83,7 +83,8 @@ and test standards are the generic public ones.
 | `04-extracted-emollient.json` | Extracted dossier, L1: field-level evidence for every value, a figure-only dataset, one curator-written line. `sources/doc-tds.p1.txt` and `.p2.txt` are the (fictional) page texts the quotes are checked against. |
 | `05-minimal-l1-curated.json` | The minimal dossier: identity and the usage view only (the shape of a hand-curated record migrated from an older format). |
 | `06-extracted-silver-chloride-tio2.json` | Extracted dossier, L1: the content of two regulated bases (silver as Ag, a specification range; silver chloride, a typical value) that stoichiometry cannot compute for silver chloride on titanium dioxide. `sources/doc-agcl.p1.txt` is its page text. |
-| `index.json` | The endpoint index of the fictional manufacturer "Example Ingredients Ltd.": it lists 01 (public and restricted), 02 and 03 with their content hashes, and one withdrawn dossier without a file. The extracted and curated examples (04, 05, 06) are not a manufacturer's and are not listed. |
+| `07-extracted-active-brochure.json` | Extracted dossier, L1: a brochure-level result. One declared benefit (`profile.benefit`, pore size), one in vivo study and one `efficacy.pore_size` result of -23 % that leaves the tested system, concentration and comparator `not_reported`, linked by a `claim` statement. `sources/doc-brochure.p1.txt` is its page text. |
+| `index.json` | The endpoint index of the fictional manufacturer "Example Ingredients Ltd.": it lists 01 (public and restricted), 02 and 03 with their content hashes, and one withdrawn dossier without a file. The extracted and curated examples (04, 05, 06, 07) are not a manufacturer's and are not listed. |
 
 ## Checking a dossier
 

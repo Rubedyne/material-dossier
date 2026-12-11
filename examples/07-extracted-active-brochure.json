@@ -1,0 +1,269 @@
+{
+  "$schema": "https://rubedyne.com/schemas/material-dossier/1.0/dossier.schema.json",
+  "standard_version": "1.0",
+  "vocab_version": "1.0",
+  "dossier_id": "extractor.example.org:example-peptides-ep-3310",
+  "version": 1,
+  "issued": "2026-12-01T09:00:00Z",
+  "representation": "public",
+  "completeness": "partial",
+  "conformance_level": "L1",
+  "default_language": "en",
+  "languages": [
+    "en"
+  ],
+  "source": {
+    "route": "extracted",
+    "publisher": {
+      "name": "Example Extraction Service",
+      "domain": "extractor.example.org"
+    },
+    "extraction": {
+      "tool": "example-extractor 2.3",
+      "completed": "2026-12-01",
+      "sources": [
+        "doc-brochure"
+      ]
+    }
+  },
+  "identity": {
+    "trade_name": "Example Pore Peptide",
+    "product_code": "EP-3310",
+    "manufacturer": {
+      "name": "Example Peptides Ltd."
+    },
+    "inci": [
+      "Palmitoyl Tripeptide-1"
+    ],
+    "cas": [
+      "147732-56-7"
+    ],
+    "as_of": "2026-11",
+    "evidence": [
+      {
+        "source": "doc-brochure",
+        "page": 1,
+        "quote": "Example Pore Peptide",
+        "supports": [
+          "/trade_name"
+        ]
+      },
+      {
+        "source": "doc-brochure",
+        "page": 1,
+        "quote": "Product code: EP-3310",
+        "supports": [
+          "/product_code"
+        ]
+      },
+      {
+        "source": "doc-brochure",
+        "page": 1,
+        "quote": "Example Peptides Ltd.",
+        "supports": [
+          "/manufacturer"
+        ]
+      },
+      {
+        "source": "doc-brochure",
+        "page": 1,
+        "quote": "INCI name: Palmitoyl Tripeptide-1",
+        "supports": [
+          "/inci"
+        ]
+      },
+      {
+        "source": "doc-brochure",
+        "page": 1,
+        "quote": "CAS No.: 147732-56-7",
+        "supports": [
+          "/cas"
+        ]
+      }
+    ]
+  },
+  "properties": [
+    {
+      "id": "use-level",
+      "as_of": "2026-11",
+      "key": "use.level",
+      "basis": "recommended",
+      "subject": {
+        "kind": "neat"
+      },
+      "value": {
+        "range": {
+          "min": 1,
+          "max": 3
+        }
+      },
+      "unit": "%",
+      "as_written": "1-3 %",
+      "evidence": [
+        {
+          "source": "doc-brochure",
+          "page": 1,
+          "quote": "Use level: 1-3 %, add to the water phase.",
+          "supports": [
+            "/value",
+            "/unit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "use-phase",
+      "as_of": "2026-11",
+      "key": "use.phase",
+      "basis": "recommended",
+      "subject": {
+        "kind": "neat"
+      },
+      "value": {
+        "nominal": "water_phase"
+      },
+      "evidence": [
+        {
+          "source": "doc-brochure",
+          "page": 1,
+          "quote": "Use level: 1-3 %, add to the water phase.",
+          "supports": [
+            "/value"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ben-pore",
+      "as_of": "2026-11",
+      "key": "profile.benefit",
+      "basis": "declared",
+      "subject": {
+        "kind": "neat"
+      },
+      "value": {
+        "nominal": "pore_size"
+      },
+      "evidence": [
+        {
+          "source": "doc-brochure",
+          "page": 1,
+          "quote": "Clinically proven: reduces visible pore size by 23 % after 28 days (in vivo, 20 volunteers).",
+          "supports": [
+            "/value"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eff-pore",
+      "as_of": "2026-11",
+      "key": "efficacy.pore_size",
+      "basis": "measured",
+      "subject": {
+        "kind": "not_reported",
+        "material_conc": "not_reported"
+      },
+      "value": {
+        "exact": -23
+      },
+      "unit": "%",
+      "study": "st-pore",
+      "comparison": {
+        "vs": "not_reported",
+        "change": "relative"
+      },
+      "statistics": {
+        "n": 20,
+        "significant": "not_reported"
+      },
+      "outcome": "positive",
+      "evidence": [
+        {
+          "source": "doc-brochure",
+          "page": 1,
+          "quote": "Clinically proven: reduces visible pore size by 23 % after 28 days (in vivo, 20 volunteers).",
+          "supports": [
+            "/value",
+            "/unit",
+            "/comparison/change",
+            "/statistics/n"
+          ]
+        }
+      ]
+    }
+  ],
+  "studies": [
+    {
+      "id": "st-pore",
+      "as_of": "2026-11",
+      "kind": "in_vivo",
+      "subjects": {
+        "n": 20
+      },
+      "duration": {
+        "value": 28,
+        "unit": "d"
+      },
+      "evidence": [
+        {
+          "source": "doc-brochure",
+          "page": 1,
+          "quote": "Clinically proven: reduces visible pore size by 23 % after 28 days (in vivo, 20 volunteers).",
+          "supports": [
+            "/subjects",
+            "/duration"
+          ]
+        }
+      ]
+    }
+  ],
+  "statements": [
+    {
+      "id": "s-claim",
+      "as_of": "2026-11",
+      "kind": "claim",
+      "text": {
+        "en": "Clinically proven: reduces visible pore size by 23 % after 28 days (in vivo, 20 volunteers)."
+      },
+      "supports": [
+        "ben-pore",
+        "eff-pore"
+      ],
+      "evidence": [
+        {
+          "source": "doc-brochure",
+          "page": 1,
+          "quote": "Clinically proven: reduces visible pore size by 23 % after 28 days (in vivo, 20 volunteers).",
+          "supports": [
+            "/text"
+          ]
+        }
+      ]
+    }
+  ],
+  "media": [
+    {
+      "id": "doc-brochure",
+      "as_of": "2026-11",
+      "kind": "source_document",
+      "sha256": "0f4e2c7a91b8d35e6a1c9d7f20b4e8a35c61d9f7824be0a3d5c7f19e8b2a6d40",
+      "mime": "application/pdf",
+      "title": {
+        "en": "Product brochure, Example Pore Peptide, edition 2026-11"
+      },
+      "license": {
+        "id": "unknown",
+        "redistribution": "none"
+      },
+      "document": {
+        "kind": "brochure",
+        "doc_version": "Edition 2026-11",
+        "issued": "2026-11",
+        "language": "en",
+        "pages": 1,
+        "issuer": "Example Peptides Ltd."
+      }
+    }
+  ]
+}

@@ -247,9 +247,13 @@ What the value is a property of.
 | `formulation` | A formulation of this dossier. | `formulation` (id) |
 | `biological_system` | Cells, tissue, organisms exposed to the material. | `system` RECOMMENDED |
 | `reference_material` | Another material (a comparator, or a read-across source). | `reference` |
+| `not_reported` | Efficacy results only: the source does not say what the value was measured on. | `material_conc` `not_reported` |
 
 `material_conc` is `{value, unit: "%", basis}` with `basis` one of `as_supplied`, `active`, `total_solids`,
-`unspecified`. When a result was obtained on another material and is offered for this one, `read_across_from`
+`unspecified`. In an efficacy result `material_conc` MAY instead be the string `not_reported`: the source does not
+state a concentration, and none is invented. `kind: "not_reported"` requires `material_conc: "not_reported"` (a
+concentration without a tested system is unusable); the other kinds MAY carry either form. A property, dataset or series that is
+not efficacy (its key's views do not include `efficacy`) MUST NOT use `not_reported` for `kind` or `material_conc`. When a result was obtained on another material and is offered for this one, `read_across_from`
 (`name`, `reason`) MUST be present.
 
 #### 5.5.4 `method`, `conditions`
@@ -286,7 +290,7 @@ its plausibility bounds are given in `vocab/property-keys.json`.
 
 | Member | Meaning |
 |---|---|
-| `comparison` | `vs` (`baseline`, `placebo`, `vehicle`, `untreated`, `benchmark`), `ref` (the comparator formulation or property), `change` (`relative`, `absolute`). |
+| `comparison` | `vs` (`baseline`, `placebo`, `vehicle`, `untreated`, `benchmark`; `not_reported` in an efficacy result whose source names no comparator, and then `ref` MUST be absent), `ref` (the comparator formulation or property), `change` (`relative`, `absolute`). |
 | `statistics` | `n`, `p` (`{op, value}`), `test`, `significant` (`yes`, `no`, `not_reported`), `dispersion`. |
 | `outcome` | `positive`, `no_effect`, `negative`, `inconclusive`. Results without effect are legitimate content and SHOULD be published. |
 | `scope` | `region[]` (ISO 3166-1 alpha-2 or a group code of `vocab/regions.json`), `product_type[]` (vocabulary `product-types`). |
@@ -437,8 +441,15 @@ Nothing else is required. `examples/05-minimal-l1-curated.json` is such a dossie
 ### 6.2 `profile`
 
 Keys `profile.*`, `solubility.*`, `sensory.descriptor`. Values are nominal codes from closed sets (functions follow
-the CosIng function list) or numbers (`profile.hlb`). One property per function, per product application and per
-descriptor. This view is what substitution searches match on.
+the CosIng function list) or numbers (`profile.hlb`). One property per function, per benefit, per product application
+and per descriptor. This view is what substitution searches match on.
+
+`profile.benefit` is the endpoint (a code of `vocab/endpoints.json`) that the publisher presents the material as
+acting on, for example `pore_size` or `hydration`. It is a nominal value with basis `declared`, one property per
+benefit. It is a declaration, not a measurement, and it is never substantiation of a claim for a product (section
+14.3). The link from a benefit to its result is a `claim` statement whose `supports` lists the benefit property and
+the efficacy result (or study) behind it; the property itself has no `supports` member. A `profile.benefit` is not
+the `benefit` kind of a statement (section 5.11), which is free text for people.
 
 ### 6.3 `specification`
 
@@ -495,6 +506,14 @@ Keys `efficacy.<endpoint>` and `consumer.agreement`. Required: `study`; the conc
 tested system (`subject.material_conc`, or a formulation with an `is_subject` line that has a percent);
 `comparison`; `statistics` (`significant` MAY be `not_reported`); `outcome`. `consumer.agreement` belongs to a
 study of kind `consumer_perception`, and such a study reports nothing else.
+
+**Brochure-level results.** A source that reports a result without its test setup (a brochure: "reduces pore size by
+23 % after 28 days") is relaxed in three places, for efficacy results only: `subject.kind`, `subject.material_conc`
+and `comparison.vs` MAY each be `not_reported` (sections 5.5.3 and 5.5.6). Nothing else is relaxed: `study`,
+`statistics` and `outcome` are still required. A consumer MUST show each such member as "not reported" and MUST NOT
+infer a concentration, a system or a comparator from the rest of the dossier. An efficacy result on `neat` is the
+neat material as supplied: a source that does not say so MUST use `not_reported` (the checker cannot tell the
+difference; the publisher or extractor is responsible). Such a result is never L3 (section 12).
 
 ### 6.5 `interaction`
 
@@ -602,7 +621,7 @@ that are identifiers, references or classification, which a quote cannot prove d
 `product_form`, all references to other elements, and extension members. The string `not_reported` at
 `/subject/material_conc`, `/subject/kind` and `/comparison/vs` of an efficacy result needs no quote: the source
 does not say, so there is nothing to quote; a concentration with a number at the same place is covered as any other
-number. (The exact list is the constant `EXEMPT`
+number. (The exact lists are the constants `EXEMPT` and `NOT_REPORTED_LEAVES`
 in `tools/check_dossier.py`.) `analyte` is the exception to this list: its `code` is classification, but the
 member is covered explicitly by rule 6. Consumers SHOULD show a human reviewer which members are proven and which
 are the extractor's classification.
@@ -854,7 +873,9 @@ NOT exceed the level reached.
 |---|---|
 | **L1 — Core** | A valid dossier with `identity` and a complete usage view (section 6.1). |
 | **L2 — Technical** | L1, and: `composition` with a content for every component; at least one `profile.function` and `profile.physical_form`; at least three properties with basis `specification` or `typical`; `stability.shelf_life` or `stability.retest_period`; at least one attestation of a regulatory scheme; the SDS referenced as a `source_document`. Graphs may be figures without data, marked as such. |
-| **L3 — Complete** | L2, and: no value given as `in_figure`; **every dataset has numeric (or ordinal) series** (`points_origin` is not `none`); every study has `all_endpoints_reported: true`, a `lab`, at least one result, and `subjects.n` for in vivo, consumer and sensory studies; every efficacy result reports `significant` as `yes` or `no`; `declarations.negative_results_included` is true; `completeness` is `full`. |
+| **L3 — Complete** | L2, and: no value given as `in_figure`; **every dataset has numeric (or ordinal) series** (`points_origin` is not `none`); every study has `all_endpoints_reported: true`, a `lab`, at least one result, and `subjects.n` for in vivo, consumer and sensory studies; every efficacy result reports `significant` as `yes` or `no`, and none leaves its tested system, its concentration
+or its comparator `not_reported` (a result does not report its tested system, concentration or comparator; this
+applies to properties, to efficacy datasets and to their series); `declarations.negative_results_included` is true; `completeness` is `full`. |
 
 L3 is the level at which a dossier replaces the brochure. An extracted dossier is `partial` by rule and therefore
 never exceeds L2.
@@ -935,7 +956,11 @@ is neither in the vocabulary nor of the `x-` form is an error; this is what catc
    2006/647/EC and Regulation (EU) No 655/2013 require that claims for a cosmetic product are substantiated for
    that product.
 3. The same holds for efficacy results: a consumer MUST NOT present them as substantiation of a claim for a product
-   it helps to formulate. They MAY be shown as "supplier data: X at Y % in Z".
+   it helps to formulate. They MAY be shown as "supplier data: X at Y % in Z". Where the tested system, the
+   concentration or the comparator is `not_reported`, the display form says so ("supplier data: X, concentration
+   not reported, tested system not reported, comparator not reported") and gives no figure in their place. A
+   `profile.benefit` is what the publisher declares the material to be for; it MAY be shown as such and is never
+   a result.
 4. Attestations concern the raw material. A consumer MUST honour `usage_restriction`; in particular
    `no_customer_reference` forbids suggesting that a finished product is certified.
 

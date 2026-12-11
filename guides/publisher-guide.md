@@ -138,6 +138,13 @@ One property each, with a code from the vocabulary:
 `profile.ionic_character`, `profile.hlb`, `profile.required_hlb`, `solubility.water`, `solubility.oil`,
 `sensory.descriptor`. Marketing adjectives that have no code stay in a `benefit` statement.
 
+`profile.benefit` (basis `declared`, value an endpoint code such as `hydration` or `pore_size`) states the endpoint
+you present the material as acting on, one property per benefit. It is a declaration, not a measurement, and it is
+not the `benefit` statement kind, which is free text for people. Link it to the result behind it with a `claim`
+statement whose `supports` lists both the benefit property and the efficacy result. A brochure result that names no
+tested system, concentration or comparator is published with `not_reported` in those places (efficacy results only);
+such a dossier does not reach L3.
+
 ### 3.6 Graphs → `datasets`
 
 Publish the numbers behind the graph and the picture.
