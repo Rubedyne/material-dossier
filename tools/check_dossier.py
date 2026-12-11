@@ -662,6 +662,8 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
         if form == "nominal" and not is_x(val["nominal"]):
             if not nominal_ok(V, t.get("nominal_set", ""), val["nominal"]):
                 R.err(w, f"nominal code '{val['nominal']}' is not in set {t.get('nominal_set')}")
+        if key == "profile.benefit" and p["basis"] != "declared":
+            R.err(w, "profile.benefit: basis must be declared")
         if form == "text" and lang not in val["text"]:
             R.err(w, f"value.text has no entry for the default language '{lang}'")
         if form == "range" and val["range"]["min"] > val["range"]["max"]:

@@ -217,8 +217,8 @@ def check_conformance_cases(root: Path) -> int:
     problems = []
     if r.returncode != 0:
         problems.append(f"exit status {r.returncode}")
-    if "52/52 expectations met" not in r.stdout:
-        problems.append("the line '52/52 expectations met' is missing")
+    if "55/55 expectations met" not in r.stdout:
+        problems.append("the line '55/55 expectations met' is missing")
     return _report("conformance cases", problems)
 
 

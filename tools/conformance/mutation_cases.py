@@ -17,6 +17,10 @@ def case(name, base, mutate, expect, sources=None):
     print(("PASS" if hit else "MISS"), name, "->", (hit or R.errors or ["no error"])[0][:150])
 e1, e2, e3, e4, e5 = (L(n) for n in ("01-humectant-active.json", "02-rheology-modifier.json", "03-uv-filter.json", "04-extracted-emollient.json", "05-minimal-l1-curated.json"))
 src = D / "examples/sources"
+def with_benefit(d, **over):
+    b = {"id": "ben-hyd", "as_of": "2026-11-01", "key": "profile.benefit", "basis": "declared",
+         "subject": {"kind": "neat"}, "value": {"nominal": "hydration"}}
+    b.update(over); d["properties"].append(b)
 case("unknown top-level key", e1, lambda d: d.update(runbook_id="x"), "schema")
 case("numeric value without unit", e1, lambda d: prop(d, "use-level").pop("unit"), "schema")
 case("two value forms at once", e1, lambda d: prop(d, "use-level")["value"].update(exact=3), "schema")
@@ -27,6 +31,9 @@ case("unit of the wrong dimension", e1, lambda d: prop(d, "use-level").update(un
 case("implausible use level (500 %)", e1, lambda d: prop(d, "use-level")["value"]["range"].update(max=500), "plausible")
 case("pH 15", e1, lambda d: prop(d, "use-ph")["value"]["range"].update(max=15), "plausible")
 case("nominal code from the wrong set", e1, lambda d: prop(d, "form")["value"].update(nominal="humectant"), "nominal code")
+case("benefit code outside endpoints", e1, lambda d: with_benefit(d, value={"nominal": "humectant"}), "nominal code")
+case("benefit as a number", e1, lambda d: with_benefit(d, value={"exact": 3}, unit="%"), "value form 'exact' is not allowed for profile.benefit")
+case("benefit not declared", e1, lambda d: with_benefit(d, basis="measured"), "profile.benefit: basis must be declared")
 case("SPF without a test formulation", e3, lambda d: prop(d, "spf-f1").update(subject={"kind": "neat"}), "tied to a test formulation")
 case("SPF with partially disclosed formulation", e3, lambda d: d["formulations"][0].update(disclosure="partial"), "disclose every UV filter")
 case("SPF without method", e3, lambda d: prop(d, "spf-f1").pop("method"), "method.standard")

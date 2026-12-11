@@ -1,7 +1,7 @@
 {
   "vocab": "property-keys",
   "vocab_version": "1.0",
-  "issued": "2026-11-14",
+  "issued": "2026-12-11",
   "title": "Property keys with value forms, dimensions and plausibility bounds",
   "license": "Apache-2.0",
   "note": "`forms` lists the value forms allowed for the key. `dimension` refers to units.json (null: any syntactically valid UCUM unit, including annotations such as {arb}). `min`/`max` are plausibility bounds in the canonical unit, applied by consumers to every numeric value. `nominal_set` names a set in nominal-codes.json or another vocabulary. `views` lists the typed views that apply their rules to the key. The key `efficacy.*` is a pattern: the suffix is a term of endpoints.json. `analyte` names the vocabulary whose key a property of this key MUST give in its `analyte` member (SPEC 5.5.6).",
@@ -19,6 +19,7 @@
     {"key": "use.ethanol_tolerance", "label": "Ethanol level tolerated in the formulation", "forms": ["exact", "range", "limit"], "dimension": "mass_fraction", "min": 0, "max": 100},
     {"key": "use.oil_load", "label": "Oil phase level the material can emulsify or stabilize", "forms": ["exact", "range", "limit"], "dimension": "mass_fraction", "min": 0, "max": 100},
     {"key": "profile.function", "label": "Cosmetic function", "forms": ["nominal"], "dimension": null, "nominal_set": "functions", "views": ["profile"]},
+    {"key": "profile.benefit", "label": "Declared benefit (endpoint the publisher presents the material as acting on)", "forms": ["nominal"], "dimension": null, "nominal_set": "endpoints", "views": ["profile"]},
     {"key": "profile.application", "label": "Finished-product type the material is intended for", "forms": ["nominal"], "dimension": null, "nominal_set": "product-types", "views": ["profile"]},
     {"key": "profile.physical_form", "label": "Physical form as supplied", "forms": ["nominal"], "dimension": null, "nominal_set": "physical_form", "views": ["profile"]},
     {"key": "profile.ionic_character", "label": "Ionic character", "forms": ["nominal"], "dimension": null, "nominal_set": "ionic_character", "views": ["profile"]},
