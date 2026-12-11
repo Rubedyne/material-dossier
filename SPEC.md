@@ -247,7 +247,7 @@ What the value is a property of.
 | `formulation` | A formulation of this dossier. | `formulation` (id) |
 | `biological_system` | Cells, tissue, organisms exposed to the material. | `system` RECOMMENDED |
 | `reference_material` | Another material (a comparator, or a read-across source). | `reference` |
-| `not_reported` | Efficacy results only: the source does not say what the value was measured on. | `material_conc` `not_reported` |
+| `not_reported` | Efficacy results only: the source does not say what the value was measured on. | `material_conc` `not_reported`; no `formulation`, `system` or `medium` |
 
 `material_conc` is `{value, unit: "%", basis}` with `basis` one of `as_supplied`, `active`, `total_solids`,
 `unspecified`. In an efficacy result `material_conc` MAY instead be the string `not_reported`: the source does not
@@ -513,7 +513,9 @@ and `comparison.vs` MAY each be `not_reported` (sections 5.5.3 and 5.5.6). Nothi
 `statistics` and `outcome` are still required. A consumer MUST show each such member as "not reported" and MUST NOT
 infer a concentration, a system or a comparator from the rest of the dossier. An efficacy result on `neat` is the
 neat material as supplied: a source that does not say so MUST use `not_reported` (the checker cannot tell the
-difference; the publisher or extractor is responsible). Such a result is never L3 (section 12).
+difference; the publisher or extractor is responsible). Such a result is never L3 (section 12). A result that the
+source states as a decrease SHOULD be stored as a negative value (`exact: -23` with `change: relative`), so that
+consumers show the sign consistently.
 
 ### 6.5 `interaction`
 
@@ -653,11 +655,13 @@ are the extractor's classification.
      English, German, French, Hungarian and Italian (the constant `NUMBER_WORDS` in `tools/check_dossier.py`).
      Indefinite articles that also mean one ("ein", "un", "uno", "egy") and words with another common meaning
      ("due", "hat", "hét", "neuf", "sept") prove nothing;
-   - a number that follows a decrease wording in the same sentence also proves its negative: "reduces visible pore
-     size by 23 % after 28 days" proves -23 (and 23, as "reduce to 5" cannot be told from "reduce by 5"). The
-     wordings are "reduce", "reduces", "reduced", "reduction", "decrease", "lower", "less", "minus"; "reduziert",
-     "verringert", "weniger"; "réduit", "diminue"; "csökkent", "csökkenti", "csökkenés", "kevesebb"; "riduce",
-     "diminuisce" (the constant `DECREASE_WORDS` in `tools/check_dossier.py`), each standing alone. A sentence ends
+   - a number in the same sentence as a decrease wording, before or after it, also proves its negative: "reduces visible
+     pore size by 23 % after 28 days" and "23 % reduction in pore size" prove -23 (and 23, as "reduce to 5" cannot be told from "reduce by 5"). The
+     wordings are "reduce", "reduces", "reduced", "reducing", "reduction", "reductions", "decrease", "decreases",
+     "decreased", "decreasing", "lower", "lowers", "lowered", "lowering", "less", "minus"; "Reduktion",
+     "Verringerung", "Abnahme", "reduziert", "verringert", "vermindert", "weniger"; "réduction", "diminution",
+     "réduit", "réduite", "diminue"; "riduzione", "diminuzione", "riduce", "diminuisce"; "csökkent",
+     "csökkentette", "csökkenti", "csökkenés", "csökkentés", "kevesebb" (the constant `DECREASE_WORDS` in `tools/check_dossier.py`), each standing alone. A sentence ends
      at ".", "!", "?", ";" before whitespace or at a line break. "Increases by 23 %" and a bare "23 %" do not prove -23;
 3. each covered **unit** occurs in at least one of its quotes, in a spelling listed in `vocab/units.json`
    (`aliases`, compared after the normalisation of rule 1); the unit `1` is exempt, also from coverage. A spelling
@@ -873,9 +877,7 @@ NOT exceed the level reached.
 |---|---|
 | **L1 — Core** | A valid dossier with `identity` and a complete usage view (section 6.1). |
 | **L2 — Technical** | L1, and: `composition` with a content for every component; at least one `profile.function` and `profile.physical_form`; at least three properties with basis `specification` or `typical`; `stability.shelf_life` or `stability.retest_period`; at least one attestation of a regulatory scheme; the SDS referenced as a `source_document`. Graphs may be figures without data, marked as such. |
-| **L3 — Complete** | L2, and: no value given as `in_figure`; **every dataset has numeric (or ordinal) series** (`points_origin` is not `none`); every study has `all_endpoints_reported: true`, a `lab`, at least one result, and `subjects.n` for in vivo, consumer and sensory studies; every efficacy result reports `significant` as `yes` or `no`, and none leaves its tested system, its concentration
-or its comparator `not_reported` (a result does not report its tested system, concentration or comparator; this
-applies to properties, to efficacy datasets and to their series); `declarations.negative_results_included` is true; `completeness` is `full`. |
+| **L3 — Complete** | L2, and: no value given as `in_figure`; **every dataset has numeric (or ordinal) series** (`points_origin` is not `none`); every study has `all_endpoints_reported: true`, a `lab`, at least one result, and `subjects.n` for in vivo, consumer and sensory studies; every efficacy result reports `significant` as `yes` or `no`, and none has a `not_reported` tested system, concentration or comparator (properties, efficacy datasets and their series alike); `declarations.negative_results_included` is true; `completeness` is `full`. |
 
 L3 is the level at which a dossier replaces the brochure. An extracted dossier is `partial` by rule and therefore
 never exceeds L2.

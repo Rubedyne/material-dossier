@@ -78,6 +78,11 @@ case("dataset subject with kind not_reported", e2, lambda d: d["datasets"][0].up
 case("SPF with subject not_reported", e3, lambda d: prop(d, "spf-f1").update(subject=dict(NR)), "tied to a test formulation")
 case("not_reported system with a stated concentration", e1, lambda d: prop(d, "eff-hydration").update(subject={"kind": "not_reported", "material_conc": {"value": 3, "unit": "%", "basis": "as_supplied"}}), "subject.kind not_reported requires material_conc not_reported")
 case("not_reported comparator with a reference", e1, lambda d: prop(d, "eff-hydration")["comparison"].update(vs="not_reported"), "comparison.vs not_reported takes no ref")
+case("safety result with comparison.vs not_reported", e1, lambda d: prop(d, "tox-hript").update(comparison={"vs": "not_reported"}), "not_reported is allowed only for efficacy results")
+case("use level with comparison.vs not_reported", e1, lambda d: prop(d, "use-level").update(comparison={"vs": "not_reported"}), "not_reported is allowed only for efficacy results")
+case("not_reported system with a formulation", e1, lambda d: prop(d, "eff-hydration").update(subject={"kind": "not_reported", "material_conc": "not_reported", "formulation": "f1"}), "subject.kind not_reported takes no formulation")
+case("not_reported system with a medium", e1, lambda d: prop(d, "eff-hydration").update(subject={"kind": "not_reported", "material_conc": "not_reported", "medium": "water"}), "subject.kind not_reported takes no medium")
+case("series subject not_reported outside efficacy", e2, lambda d: d["datasets"][0]["series"][0].update(subject=dict(NR)), "not_reported is allowed only for efficacy results")
 print()
 m, x, c = e1, e4, e5
 m2 = copy.deepcopy(m); m2["version"] += 1

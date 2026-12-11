@@ -194,6 +194,28 @@ def test_not_reported_is_exempt_only_at_its_three_leaves():
     ("csökkenti a pórusméretet 23 %-kal", True),
     ("réduit la taille des pores de 23 %", True),
     ("Increases hydration by 23 %", False),
+    # inflections, per language
+    ("Sebum lowered by 23 %", True),
+    ("Pores decreased by 23 %", True),
+    ("Reducing pore size by 23 %", True),
+    ("Das Produkt verringert die Poren um 23 %", True),
+    ("Reduktion der Poren um 23 %", True),
+    ("Die Poren sind um 23 % vermindert", True),
+    ("Abnahme der Poren: 23 %", True),
+    ("diminution de 23 % de la taille des pores", True),
+    ("riduzione dei pori del 23 %", True),
+    ("riduce i pori del 23 %", True),
+    ("A pórusméretet 23 %-kal csökkentette", True),
+    ("23 %-os csökkenés a pórusméretben", True),
+    # the decrease word after the number, in the same sentence
+    ("23 % reduction in pore size", True),
+    ("up to 23 % less sebum", True),
+    ("23 %-kal csökkenti a pórusméretet", True),
+    ("um 23 % reduziert", True),
+    ("23 % de pores en moins, réduit", True),
+    ("Hydration up by 23 %. Pore size reduction", False),   # the decrease word is in the next sentence
+    ("Pore size reduced. Hydration up by 23 %", False),
+    ("Increases hydration by 23 % in 28 days", False),
     ("23 %", False),
     ("Reduces redness. Hydration up by 23 %", False),   # the decrease word is in another sentence
     ("Predicted pore size 23 %", False),                 # "reduce" must stand alone, not inside "Predicted"
@@ -204,3 +226,8 @@ def test_decrease_words_prove_a_negative_number(quote, proves):
 
 def test_decrease_word_keeps_the_plain_reading():
     assert cd.number_in_quote(23, "reduces pore size by 23 %")
+
+
+@pytest.mark.parametrize("quote", ["23 % reduction in pore size", "up to 23 % less sebum", "um 23 % reduziert"])
+def test_decrease_word_after_the_number_keeps_the_plain_reading(quote):
+    assert cd.number_in_quote(23, quote)

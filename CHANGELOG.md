@@ -7,8 +7,8 @@ Within 1.x both only add (SPEC.md sections 13.2 and 13.3).
 
 ### 1.0 — public draft 8, 2026-12-11
 
-Tag `v1.0.0-draft.8`. Brochures that name a benefit without a measurement can now be extracted without inventing
-numbers. Every draft-7 dossier stays valid, at the same level; examples 01 to 06 check exactly as before.
+Tag `v1.0.0-draft.8`. A declared benefit can be coded, and a brochure result can be published without inventing its
+concentration, comparator or tested system. Every draft-7 dossier stays valid, at the same level; examples 01 to 06 check exactly as before.
 
 - New property key `profile.benefit` (view `profile`, nominal, a term of `endpoints`): the benefit the publisher
   presents the material as acting on, coded by endpoint (SPEC 5.5.3, 6.2). It is not the `benefit` statement kind.
@@ -17,9 +17,13 @@ numbers. Every draft-7 dossier stays valid, at the same level; examples 01 to 06
   never in another view (SPEC 5.5.6, 6.4). Such a result needs no quote for the missing part, and a dossier with one
   does not reach L3.
 - Rule 2 (SPEC 7.3): a decrease wording ("reduces", "reduziert", "réduit", "csökkent", "riduce", ...) in the same
-  sentence before the number proves a negative value: "reduces pore size by 23 %" proves -23; "increases by 23 %" and
-  a bare "23 %" do not (the constant `DECREASE_WORDS`).
-- Example 07 (`examples/07-extracted-active-brochure.json`, L1) and 11 more conformance expectations (63 in all).
+  sentence, before or after the number, proves a negative value: "reduces pore size by 23 %" and "23 % reduction in
+  pore size" prove -23; "increases by 23 %", a decrease word in another sentence and a bare "23 %" do not (the
+  constant `DECREASE_WORDS`, with the inflections of each word).
+- Checker: `comparison.vs: "not_reported"` is refused outside the efficacy view (it used to pass in any view), and a
+  `not_reported` subject takes no `formulation`, `system` or `medium`.
+- SPEC 6.4: a result the source states as a decrease SHOULD be stored as a negative value.
+- Example 07 (`examples/07-extracted-active-brochure.json`, L1) and 16 more conformance expectations (68 in all).
 - Vocabulary files carry an `issued` date; a vocabulary file that changes gets its `issued` bumped to the date of
   the release (`property-keys.json` and `index.json` now say 2026-12-11).
 

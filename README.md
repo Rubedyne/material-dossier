@@ -45,7 +45,7 @@ https://github.com/Rubedyne/material-dossier/releases/tag/v1.0.0-draft.8.
 | `schema/dossier.schema.json` | JSON Schema, draft 2020-12, of a dossier. |
 | `schema/index.schema.json` | JSON Schema of a publisher's endpoint index. |
 | `schema/vocab.schema.json` | JSON Schema of a vocabulary file. |
-| `vocab/*.json` | The 24 vocabularies (896 keys), version 1.0; `vocab/index.json` lists them. |
+| `vocab/*.json` | The 24 vocabularies (897 keys), version 1.0; `vocab/index.json` lists them. |
 | `examples/` | Fictional dossiers that validate (see below) and an endpoint index. |
 | `guides/publisher-guide.md` | How to turn a brochure or TDS into a dossier, field by field. |
 | `tools/check_dossier.py` | Reference checker (non-normative): schema, vocabulary, view rules, evidence, usage view, index. |
@@ -132,7 +132,7 @@ To run every check at once:
 It checks the schemas and vocabularies (with duplicate keys, the vocabulary index and the `$id` layout), every
 example, the endpoint index and the conformance cases: the broken variants the checker must reject, the precedence
 cases, the evidence rule 6 vectors and the Annex basis phrase map. It prints one `PASS` or `FAIL` line per check,
-reports `63/63 expectations met` for the conformance cases, ends with `PASS: 0 failed check(s)` and exits 0.
+reports `68/68 expectations met` for the conformance cases, ends with `PASS: 0 failed check(s)` and exits 0.
 
 The tests need the dev requirements:
 

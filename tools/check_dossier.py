@@ -62,11 +62,15 @@ LIMIT_WORDS = {
           "größer als", "supérieur à", "plus de", "felett", "több mint", "nagyobb mint", "superiore a", "più di",
           "oltre"),
 }
-# Wordings of a decrease (SPEC 7.3 rule 2): within the same sentence before a number they prove its negative
-# reading ("reduces pore size by 23 %" proves -23), in the folded, case-folded form `norm` gives; a word stands alone.
-DECREASE_WORDS = ("reduce", "reduces", "reduced", "reduction", "decrease", "lower", "less", "minus",
-                  "reduziert", "verringert", "weniger", "réduit", "diminue",
-                  "csökkent", "csökkenti", "csökkenés", "kevesebb", "riduce", "diminuisce")
+# Wordings of a decrease (SPEC 7.3 rule 2): within the same sentence before or after a number they prove its negative
+# reading ("reduces pore size by 23 %", "23 % reduction in pore size" prove -23), in the folded, case-folded form
+# `norm` gives; a word stands alone, so every inflection is listed.
+DECREASE_WORDS = ("reduce", "reduces", "reduced", "reducing", "reduction", "reductions", "decrease", "decreases",
+                  "decreased", "decreasing", "lower", "lowers", "lowered", "lowering", "less", "minus",
+                  "reduktion", "verringerung", "abnahme", "reduziert", "verringert", "vermindert", "weniger",
+                  "réduction", "diminution", "réduit", "réduite", "diminue",
+                  "riduzione", "diminuzione", "riduce", "diminuisce",
+                  "csökkent", "csökkentette", "csökkenti", "csökkenés", "csökkentés", "kevesebb")
 _SENTENCE_END = re.compile(r"[.!?;](?=\s)|\n")
 _DECREASE = re.compile(r"(?<![^\W\d_])(?:" + "|".join(map(re.escape, DECREASE_WORDS)) + r")(?![^\W\d_])")
 # The members of an efficacy result that may be the string "not_reported" and need no quote (SPEC 7.3 coverage).
@@ -310,11 +314,15 @@ def _signed(text: str, start: int, value: float) -> float:
     return value if rest and rest[-1].isdigit() else -value
 
 
-def _after_decrease_word(text: str, start: int) -> bool:
-    """A decrease word stands in the same sentence before the number at `start` of `text`."""
+def _near_decrease_word(text: str, start: int, end: int) -> bool:
+    """A decrease word stands in the same sentence as the number at `start`:`end` of `text`, before or after it."""
     before = fold(text[:start]).casefold()
     ends = list(_SENTENCE_END.finditer(before))
-    return _DECREASE.search(before[ends[-1].end():] if ends else before) is not None
+    if _DECREASE.search(before[ends[-1].end():] if ends else before):
+        return True
+    after = fold(text[end:]).casefold()
+    stop = _SENTENCE_END.search(after)
+    return _DECREASE.search(after[:stop.start()] if stop else after) is not None
 
 
 def number_readings(quote: str, *, page: str | None = None, plausible=None) -> list[float]:
@@ -352,12 +360,12 @@ def number_readings(quote: str, *, page: str | None = None, plausible=None) -> l
             if re.fullmatch(r"[1-9]\d{0,2}", groups[0]) and all(len(g) == 3 for g in groups[1:-1]):
                 values = [float("".join(groups[:-1]) + "." + groups[-1])]
         out += [_signed(text, m.start(), v) for v in values]
-        if _after_decrease_word(text, m.start()):  # "reduces ... by 23 %": the plain reading stays
+        if _near_decrease_word(text, m.start(), m.end()):  # "reduces ... by 23 %": the plain reading stays
             out += [-v for v in values if _signed(text, m.start(), v) > 0]
     for m in _SPACE_GROUPS.finditer(text):  # "15 000", "1 500 000"
         v = _signed(text, m.start(), float(re.sub(r"\D", "", m.group())))
         out.append(v)
-        if v > 0 and _after_decrease_word(text, m.start()):
+        if v > 0 and _near_decrease_word(text, m.start(), m.end()):
             out.append(-v)
     words = norm(quote)
     for n, spellings in NUMBER_WORDS.items():  # "TWO years", "drei Monate"
@@ -838,13 +846,18 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
     def not_reported_rules(w, el, subj, efficacy):
         """`not_reported` as a subject kind, a concentration or a comparator is for efficacy results only (SPEC 5.5.3,
         6.4); the two members that go together are checked for every element that uses them."""
+        cmp_ = el.get("comparison") or {}
+        if not efficacy and cmp_.get("vs") == "not_reported":
+            R.err(w, "not_reported is allowed only for efficacy results")
         if not subj:
             return
         if not efficacy and "not_reported" in (subj.get("kind"), subj.get("material_conc")):
             R.err(w, "not_reported is allowed only for efficacy results")
         if subj.get("kind") == "not_reported" and subj.get("material_conc") != "not_reported":
             R.err(w, "subject.kind not_reported requires material_conc not_reported")
-        cmp_ = el.get("comparison") or {}
+        for member in ("formulation", "system", "medium"):
+            if subj.get("kind") == "not_reported" and member in subj:
+                R.err(w, f"subject.kind not_reported takes no {member}")
         if cmp_.get("vs") == "not_reported" and "ref" in cmp_:
             R.err(w, "comparison.vs not_reported takes no ref")
 
