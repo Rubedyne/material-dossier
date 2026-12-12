@@ -231,3 +231,14 @@ def test_decrease_word_keeps_the_plain_reading():
 @pytest.mark.parametrize("quote", ["23 % reduction in pore size", "up to 23 % less sebum", "um 23 % reduziert"])
 def test_decrease_word_after_the_number_keeps_the_plain_reading(quote):
     assert cd.number_in_quote(23, quote)
+
+
+@pytest.mark.parametrize("quote", ["+23 % hydration, while it reduces TEWL",
+                                   "Reduces redness and gives +23 % hydration",
+                                   "+15 000 cells, fewer lost: a reduction"])
+def test_a_plus_sign_blocks_the_negative_reading(quote):
+    """A "+" directly before the number states its sign: a decrease word elsewhere in the sentence does not prove
+    the negative (SPEC 7.3 rule 2)."""
+    n = 15000 if "15 000" in quote else 23
+    assert cd.number_in_quote(n, quote)
+    assert not cd.number_in_quote(-n, quote)

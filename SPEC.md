@@ -662,7 +662,8 @@ are the extractor's classification.
      "Verringerung", "Abnahme", "reduziert", "verringert", "vermindert", "weniger"; "réduction", "diminution",
      "réduit", "réduite", "diminue"; "riduzione", "diminuzione", "riduce", "diminuisce"; "csökkent",
      "csökkentette", "csökkenti", "csökkenés", "csökkentés", "kevesebb" (the constant `DECREASE_WORDS` in `tools/check_dossier.py`), each standing alone. A sentence ends
-     at ".", "!", "?", ";" before whitespace or at a line break. "Increases by 23 %" and a bare "23 %" do not prove -23;
+     at ".", "!", "?", ";" before whitespace or at a line break. "Increases by 23 %" and a bare "23 %" do not prove -23,
+     and neither does a number with a "+" directly before it ("+23 % hydration, while it reduces TEWL");
 3. each covered **unit** occurs in at least one of its quotes, in a spelling listed in `vocab/units.json`
    (`aliases`, compared after the normalisation of rule 1); the unit `1` is exempt, also from coverage. A spelling
    in `aliases_after_number` counts only directly after a digit or one space after it, with no letter or digit

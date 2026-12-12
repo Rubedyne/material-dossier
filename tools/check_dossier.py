@@ -314,6 +314,11 @@ def _signed(text: str, start: int, value: float) -> float:
     return value if rest and rest[-1].isdigit() else -value
 
 
+def _plus_before(text: str, start: int) -> bool:
+    """A "+" sits directly before the token at `start`: the source states the sign, a decrease word does not turn it."""
+    return start > 0 and text[start - 1] == "+"
+
+
 def _near_decrease_word(text: str, start: int, end: int) -> bool:
     """A decrease word stands in the same sentence as the number at `start`:`end` of `text`, before or after it."""
     before = fold(text[:start]).casefold()
@@ -360,12 +365,12 @@ def number_readings(quote: str, *, page: str | None = None, plausible=None) -> l
             if re.fullmatch(r"[1-9]\d{0,2}", groups[0]) and all(len(g) == 3 for g in groups[1:-1]):
                 values = [float("".join(groups[:-1]) + "." + groups[-1])]
         out += [_signed(text, m.start(), v) for v in values]
-        if _near_decrease_word(text, m.start(), m.end()):  # "reduces ... by 23 %": the plain reading stays
+        if not _plus_before(text, m.start()) and _near_decrease_word(text, m.start(), m.end()):  # "reduces ... by 23 %": the plain reading stays
             out += [-v for v in values if _signed(text, m.start(), v) > 0]
     for m in _SPACE_GROUPS.finditer(text):  # "15 000", "1 500 000"
         v = _signed(text, m.start(), float(re.sub(r"\D", "", m.group())))
         out.append(v)
-        if v > 0 and _near_decrease_word(text, m.start(), m.end()):
+        if v > 0 and not _plus_before(text, m.start()) and _near_decrease_word(text, m.start(), m.end()):
             out.append(-v)
     words = norm(quote)
     for n, spellings in NUMBER_WORDS.items():  # "TWO years", "drei Monate"

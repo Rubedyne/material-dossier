@@ -18,8 +18,9 @@ concentration, comparator or tested system. Every draft-7 dossier stays valid, a
   does not reach L3.
 - Rule 2 (SPEC 7.3): a decrease wording ("reduces", "reduziert", "réduit", "csökkent", "riduce", ...) in the same
   sentence, before or after the number, proves a negative value: "reduces pore size by 23 %" and "23 % reduction in
-  pore size" prove -23; "increases by 23 %", a decrease word in another sentence and a bare "23 %" do not (the
-  constant `DECREASE_WORDS`, with the inflections of each word).
+  pore size" prove -23; "increases by 23 %", a decrease word in another sentence, a "+" directly before the number
+  ("+23 % hydration, while it reduces TEWL") and a bare "23 %" do not (the constant `DECREASE_WORDS`, with the
+  inflections of each word).
 - Checker: `comparison.vs: "not_reported"` is refused outside the efficacy view (it used to pass in any view), and a
   `not_reported` subject takes no `formulation`, `system` or `medium`.
 - SPEC 6.4: a result the source states as a decrease SHOULD be stored as a negative value.
