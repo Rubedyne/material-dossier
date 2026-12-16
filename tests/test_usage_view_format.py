@@ -68,6 +68,14 @@ def test_the_view_json_has_no_float_error_and_no_exponent():
     assert "e-" not in text.lower()
 
 
+def test_the_view_json_keeps_text_that_looks_like_a_marker():
+    view = {"usage": {"max": Decimal("3.10"), "typical": Decimal("-0.5")},
+            "guidance": ["@@5@@", "x@@1.2@@y", '"@@7@@"'], "checklist": ["0123456789abcdef:4"]}
+    back = json.loads(cd.view_json(view))
+    assert back["guidance"] == ["@@5@@", "x@@1.2@@y", '"@@7@@"'] and back["checklist"] == ["0123456789abcdef:4"]
+    assert back["usage"] == {"max": 3.1, "typical": -0.5} and '"max": 3.10' in cd.view_json(view)
+
+
 def test_the_cli_prints_format_2_and_format_1(tmp_path):
     path = FIX / "t3b-strict.json"
     run = lambda *a: subprocess.run([sys.executable, str(ROOT / "tools" / "check_dossier.py"), "--usage-view", *a, str(path)],

@@ -304,10 +304,17 @@ def usage_view(doc: dict, V: dict, view_format: int = 2) -> tuple[dict, list]:
 
 
 def view_json(view, **kw) -> str:
-    """JSON text of a view; a Decimal is written as its exact decimal number, never through a float."""
-    marked = json.dumps(view, ensure_ascii=False, default=lambda d: f"@@{format(d, 'f')}@@" if isinstance(d, Decimal)
-                        else (_ for _ in ()).throw(TypeError(repr(d))), **kw)
-    return re.sub(r'"@@([^@"]+)@@"', r"\1", marked)
+    """JSON text of a view; a Decimal is written as its exact decimal number, never through a float.
+
+    Each Decimal is first written as a string holding a marker that no text of the view contains, then the quoted
+    marker is replaced by the number. Text such as "@@5@@" in a guidance line therefore stays text."""
+    nonce = hashlib.sha256(json.dumps(view, ensure_ascii=False, default=str, sort_keys=True).encode()).hexdigest()[:16]
+    while nonce in json.dumps(view, ensure_ascii=False, default=str):
+        nonce = hashlib.sha256(nonce.encode()).hexdigest()[:16]
+    marked = json.dumps(view, ensure_ascii=False, **kw,
+                        default=lambda d: f"{nonce}:{format(d, 'f')}" if isinstance(d, Decimal)
+                        else (_ for _ in ()).throw(TypeError(repr(d))))
+    return re.sub(f'"{nonce}:([-0-9.]+)"', r"\1", marked)
 
 
 # ----------------------------------------------------------------- evidence (SPEC 7.3)
