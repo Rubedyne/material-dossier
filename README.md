@@ -7,11 +7,11 @@ use, functions, studies, interactions, starting formulations, stability, safety,
 figures. Formulation software, PIF tools and distributors read it directly. The brochure, the technical data sheet
 and the PDF attachments stop being the carrier of the data.
 
-Status: **1.0, public draft 8 for feedback (tag v1.0.0-draft.8).** Landing page:
+Status: **1.0, public draft 9 for feedback (tag v1.0.0-draft.9).** Landing page:
 [rubedyne.com/material-dossier](https://rubedyne.com/material-dossier).
 
 Start with `SPEC.md` sections 1 to 3, `guides/publisher-guide.md` and `examples/`. Release:
-https://github.com/Rubedyne/material-dossier/releases/tag/v1.0.0-draft.8.
+https://github.com/Rubedyne/material-dossier/releases/tag/v1.0.0-draft.9.
 
 ## Who it is for
 
@@ -169,7 +169,7 @@ See `CONTRIBUTING.md` for the route, the licence of contributions and what not t
 
 ## Releases
 
-Releases are tags (`v1.0.0-draft.8`, …); the version is the tag without the leading `v`. Each GitHub release
+Releases are tags (`v1.0.0-draft.9`, …); the version is the tag without the leading `v`. Each GitHub release
 carries the ZIP and `SHA256SUMS.txt`, and those assets are canonical. The schemas are served at their `$id`, under
 `https://rubedyne.com/schemas/material-dossier/1.0/`. The vocabulary files have no `$id`; each is served at the
 `base` of `vocab/index.json` followed by its file name, under
@@ -179,11 +179,11 @@ The build is deterministic: the same tag gives the same bytes on any machine and
 and compare it with the published checksums:
 
 ```bash
-git checkout v1.0.0-draft.8
-python3 tools/release/build.py --version 1.0.0-draft.8 dist/1.0.0-draft.8
+git checkout v1.0.0-draft.9
+python3 tools/release/build.py --version 1.0.0-draft.9 dist/1.0.0-draft.9
 curl -sL -o dist/SHA256SUMS.published.txt \
-  https://github.com/Rubedyne/material-dossier/releases/download/v1.0.0-draft.8/SHA256SUMS.txt
-cmp dist/SHA256SUMS.published.txt dist/1.0.0-draft.8/SHA256SUMS.txt && echo identical
+  https://github.com/Rubedyne/material-dossier/releases/download/v1.0.0-draft.9/SHA256SUMS.txt
+cmp dist/SHA256SUMS.published.txt dist/1.0.0-draft.9/SHA256SUMS.txt && echo identical
 ```
 
 The builder writes into the output folder the ZIP `material-dossier-<version>.zip`, the files served on the site

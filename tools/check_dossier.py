@@ -8,6 +8,7 @@ SPEC.md is the authority; where this script and SPEC.md disagree, SPEC.md wins.
     check_dossier.py --sources DIR DOSSIER.json    also verify evidence quotes against
                                                    DIR/<media id>.p<page>.txt
     check_dossier.py --usage-view DOSSIER.json     print the usage view (SPEC 6.1) as JSON
+                                                   (--view-format 1 prints the draft-8 shape)
     check_dossier.py --index INDEX.json            check an index and the hashes of the
                                                    dossier files that sit next to it
 
@@ -22,6 +23,7 @@ import json
 import re
 import sys
 import unicodedata
+from decimal import Decimal
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -176,47 +178,90 @@ def unit_dim(V, dim):
 
 
 # ----------------------------------------------------------------- usage view (SPEC 6.1)
-def usage_view(doc: dict, V: dict) -> tuple[dict, list]:
-    """The usage view and the list of reasons it is incomplete (empty = complete)."""
+USAGE_VIEW_FORMATS = (1, 2)
+
+
+def _decimal(x) -> Decimal:
+    """A JSON number as the exact decimal it is written as (3 stays 3, 0.1 stays 0.1, never 0.1000000000000000055)."""
+    return x if isinstance(x, Decimal) else Decimal(repr(x))
+
+
+def _to_percent(V, p):
+    """The dose of a `use.level*` property in %, by the factor of `vocab/units.json`, in exact decimal arithmetic;
+    None when the unit has no factor."""
+    d = unit_dim(V, key_term(V, p["key"]).get("dimension"))
+    factor = d["units"].get(p.get("unit")) if d else 1
+    if factor is None:
+        return None
+    return (lambda x: (_decimal(x) * _decimal(factor)).normalize())
+
+
+def general_properties(doc: dict, key: str) -> list:
+    """The general properties of a key (SPEC 6.1): basis recommended, subject neat, no scope, no conditions."""
+    return [p for p in doc.get("properties", [])
+            if p.get("key") == key and p.get("basis") == "recommended"
+            and p.get("subject", {}).get("kind") == "neat" and "scope" not in p and not p.get("conditions")]
+
+
+def usage_view(doc: dict, V: dict, view_format: int = 2) -> tuple[dict, list]:
+    """The usage view and the list of reasons it is incomplete (empty = complete).
+
+    Format 2 (default): doses in %, converted exactly (Decimal), and the flags `usage.min_exclusive`,
+    `usage.max_exclusive`, `ph_window.min_exclusive`, `ph_window.max_exclusive`, `temperature.max_exclusive`
+    for every bound that is present. Format 1 is the draft-8 shape: the same keys without the flags. A strict
+    bound cannot be written in format 1, so the format-1 view is then empty and the reason starts with
+    "not_representable"; a bound is never handed over as if it were inclusive.
+    A key given more than once as a general property gives no value for it (the duplicate is an error, 6.1
+    rule 1 and 5): the view does not pick one."""
+    if view_format not in USAGE_VIEW_FORMATS:
+        raise ValueError(f"unknown usage view format {view_format!r}")
     lang = doc.get("default_language", "en")
-
-    def general(p, key):
-        return (p.get("key") == key and p.get("basis") == "recommended"
-                and p.get("subject", {}).get("kind") == "neat"
-                and "scope" not in p and not p.get("conditions"))
-
     props = doc.get("properties", [])
     view, missing = {}, []
+
+    def only(key):
+        found = general_properties(doc, key)
+        return found[0] if len(found) == 1 else None
+
     usage = {}
-    for p in props:
-        if general(p, "use.level"):
-            v = p["value"]
-            if "range" in v:
-                usage["min"], usage["max"] = v["range"]["min"], v["range"]["max"]
-            elif "limit" in v and v["limit"]["op"] in ("<=", "<"):
-                usage["max"] = v["limit"]["value"]
-            elif "exact" in v:
-                usage["min"] = usage["max"] = v["exact"]
-            break
-    for p in props:
-        if general(p, "use.level_typical") and "exact" in p["value"]:
-            usage["typical"] = p["value"]["exact"]
-            break
+    levels = general_properties(doc, "use.level")
+    if len(levels) > 1:
+        missing.append("more than one general recommended use.level")
+    elif levels:
+        p, conv = levels[0], _to_percent(V, levels[0])
+        v = p["value"]
+        if conv is None:
+            missing.append(f"use.level: unit {p.get('unit')} cannot be converted to %")
+        elif "range" in v:
+            usage["min"], usage["min_exclusive"] = conv(v["range"]["min"]), False
+            usage["max"], usage["max_exclusive"] = conv(v["range"]["max"]), False
+        elif "limit" in v and v["limit"]["op"] in ("<=", "<"):
+            usage["max"], usage["max_exclusive"] = conv(v["limit"]["value"]), v["limit"]["op"] == "<"
+        elif "exact" in v:
+            usage["min"] = usage["max"] = conv(v["exact"])
+            usage["min_exclusive"] = usage["max_exclusive"] = False
+    t = only("use.level_typical")
+    if t is not None and "exact" in t["value"] and "max" in usage:
+        conv = _to_percent(V, t)
+        if conv is not None:
+            usage["typical"] = conv(t["value"]["exact"])
+        else:
+            missing.append(f"use.level_typical: unit {t.get('unit')} cannot be converted to %")
     if "max" in usage:
         view["usage"] = usage
-    else:
+    elif not missing:
         missing.append("no general recommended use.level with an upper bound")
 
     stages = V["process-stages"]["_keys"]
     letters = []
-    for p in props:
-        if general(p, "use.phase") and "nominal" in p["value"]:
+    for p in general_properties(doc, "use.phase"):
+        if "nominal" in p["value"]:
             letter = stages.get(p["value"]["nominal"], {}).get("usage_view_phase")
             if letter and letter not in letters:
                 letters.append(letter)
-    cold = any(general(p, "use.phase") and "nominal" in p["value"]
+    cold = any("nominal" in p["value"]
                and stages.get(p["value"]["nominal"], {}).get("usage_view_process") == "cold"
-               for p in props)
+               for p in general_properties(doc, "use.phase"))
     if letters:
         view["phase"] = letters
     if cold:
@@ -224,30 +269,45 @@ def usage_view(doc: dict, V: dict) -> tuple[dict, list]:
     if not letters and not cold:
         missing.append("no use.phase that maps to a phase letter or to process cold")
 
-    for p in props:
-        if general(p, "use.ph_window"):
-            v, w = p["value"], {}
-            if "range" in v:
-                w = {"min": v["range"]["min"], "max": v["range"]["max"]}
-            elif "limit" in v:
-                w = {"max" if v["limit"]["op"] in ("<=", "<") else "min": v["limit"]["value"]}
-            if w:
-                view["ph_window"] = w
-            break
-    for p in props:
-        if general(p, "use.process_temperature_max"):
-            v = p["value"]
-            if "exact" in v:
-                view["temperature"] = {"max": v["exact"]}
-            elif "limit" in v and v["limit"]["op"] in ("<=", "<"):
-                view["temperature"] = {"max": v["limit"]["value"]}
-            break
+    p = only("use.ph_window")
+    if p is not None:
+        v, w = p["value"], {}
+        if "range" in v:
+            w = {"min": v["range"]["min"], "min_exclusive": False, "max": v["range"]["max"], "max_exclusive": False}
+        elif "limit" in v:
+            op, bound = v["limit"]["op"], "max" if v["limit"]["op"] in ("<=", "<") else "min"
+            w = {bound: v["limit"]["value"], bound + "_exclusive": op in ("<", ">")}
+        if w:
+            view["ph_window"] = w
+    p = only("use.process_temperature_max")
+    if p is not None:
+        v = p["value"]
+        if "exact" in v:
+            view["temperature"] = {"max": v["exact"], "max_exclusive": False}
+        elif "limit" in v and v["limit"]["op"] in ("<=", "<"):
+            view["temperature"] = {"max": v["limit"]["value"], "max_exclusive": v["limit"]["op"] == "<"}
     for kind in ("guidance", "checklist"):
         lines = [" ".join(s["text"][lang].split()) for s in doc.get("statements", [])
                  if s.get("kind") == kind and "scope" not in s and lang in s.get("text", {})]
         if lines:
             view[kind] = lines[:6]
+
+    if view_format == 1:
+        strict = [f"{part}.{b}" for part in ("usage", "ph_window", "temperature") for b in ("min", "max")
+                  if view.get(part, {}).get(b + "_exclusive")]
+        if strict:
+            return {}, ["not_representable: format 1 cannot state a strict bound (" + ", ".join(strict) + ")"]
+        for part in ("usage", "ph_window", "temperature"):
+            for k in [k for k in view.get(part, {}) if k.endswith("_exclusive")]:
+                del view[part][k]
     return view, missing
+
+
+def view_json(view, **kw) -> str:
+    """JSON text of a view; a Decimal is written as its exact decimal number, never through a float."""
+    marked = json.dumps(view, ensure_ascii=False, default=lambda d: f"@@{format(d, 'f')}@@" if isinstance(d, Decimal)
+                        else (_ for _ in ()).throw(TypeError(repr(d))), **kw)
+    return re.sub(r'"@@([^@"]+)@@"', r"\1", marked)
 
 
 # ----------------------------------------------------------------- evidence (SPEC 7.3)
@@ -942,22 +1002,31 @@ def check(doc: dict, V: dict, schema: dict, sources: Path | None = None) -> tupl
                     R.err(f"/datasets/{i}({d['id']})", f"rheology: series {s['id']} needs temperature and shear_rate or rotation_speed")
 
     view, missing = usage_view(doc, V)
-    general_levels = [p for p in doc.get("properties", []) if p["key"] == "use.level" and p["basis"] == "recommended"
-                      and p["subject"]["kind"] == "neat" and "scope" not in p and not p.get("conditions")]
-    if len(general_levels) > 1:
-        R.err("/properties", "usage: more than one general recommended use.level (scope the others)")
+    for key, eid, what in (("use.level", "usage.duplicate_general_level", "use.level"),
+                           ("use.level_typical", "usage.duplicate_general_typical", "use.level_typical"),
+                           ("use.ph_window", "usage.duplicate_general_ph_window", "use.ph_window"),
+                           ("use.process_temperature_max", "usage.duplicate_general_temperature_max",
+                            "use.process_temperature_max")):
+        if len(general_properties(doc, key)) > 1:
+            R.err("/properties", f"{eid}: more than one general recommended {what} (scope the others)")
     u = view.get("usage", {})
     if u:
         lo = u.get("min", 0)
         if not (0 < u["max"] <= 100 and 0 <= lo <= u["max"]):
             R.err("/properties", "usage: use.level must satisfy 0 <= min <= max, 0 < max <= 100")
-        if "typical" in u and not lo <= u["typical"] <= u["max"]:
-            R.err("/properties", "usage: use.level_typical must lie inside the use.level range")
+        if "typical" in u:
+            t = u["typical"]
+            if (t == u["max"] and u["max_exclusive"]) or (t == lo and u.get("min_exclusive")):
+                R.err("/properties", f"usage.typical_on_strict_limit: use.level_typical {t} % equals a strict "
+                                     "(excluded) bound of use.level")
+            elif not lo <= t <= u["max"]:
+                R.err("/properties", "usage.typical_outside_range: use.level_typical must lie inside the use.level range")
     for kind in ("guidance", "checklist"):
         n = sum(1 for s in doc.get("statements", []) if s["kind"] == kind and "scope" not in s)
         if n > 6:
             R.warn("/statements", f"usage: {n} general {kind} lines; the usage view keeps the first six")
     info["usage_view"], info["usage_view_missing"] = view, missing
+    info["usage_view_json"] = view_json(view)
 
     # R11 evidence
     if route == "extracted":
@@ -1113,6 +1182,8 @@ def main(argv=None) -> int:
     ap.add_argument("--schema", type=Path, default=ROOT / "schema")
     ap.add_argument("--sources", type=Path)
     ap.add_argument("--usage-view", action="store_true")
+    ap.add_argument("--view-format", type=int, choices=USAGE_VIEW_FORMATS, default=2,
+                    help="format of the usage view printed by --usage-view (default 2; 1 = draft-8 shape)")
     ap.add_argument("--index", type=Path)
     a = ap.parse_args(argv)
     if not a.files and not a.index:
@@ -1132,8 +1203,8 @@ def main(argv=None) -> int:
     for f in a.files:
         doc = json.loads(f.read_text(encoding="utf-8"))
         if a.usage_view:
-            view, missing = usage_view(doc, V)
-            print(json.dumps({"usage_view": view, "missing": missing}, indent=2, ensure_ascii=False))
+            view, missing = usage_view(doc, V, a.view_format)
+            print(view_json({"usage_view": view, "missing": missing}, indent=2))
             continue
         R, info = check(doc, V, schema, a.sources)
         counts = " ".join(f"{k}={len(doc.get(k, []))}" for k in ARRAYS if doc.get(k))

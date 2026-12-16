@@ -1,10 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""MD-01 baseline: the known usage-view bugs as shared fixtures (tests/fixtures/md-acceptance/).
+"""Acceptance cases: the known usage-view bugs as shared fixtures (tests/fixtures/md-acceptance/).
 
 The same fixture files and cases.json are run by the reference checker here and, byte for byte, by
-implementations that adopt them (tools/gen_md_acceptance.py regenerates both). A case whose expected result the
-draft.8 reference does not meet is `xfail(strict=True)`: MD-02 must make it pass, and strict
-makes the suite fail until the marker is removed."""
+implementations that adopt them (tools/gen_md_acceptance.py regenerates both). Draft 9 meets every case."""
 import copy
 import hashlib
 import json
@@ -28,31 +26,6 @@ for _c in CASES:
 V = cd.load_vocab(ROOT / "vocab")
 SCHEMA = json.loads((ROOT / "schema" / "dossier.schema.json").read_text())
 INDEX_SCHEMA = json.loads((ROOT / "schema" / "index.schema.json").read_text())
-
-# case id -> reason; every entry is a bug the draft.8 reference reproduces today (checked with --runxfail)
-XFAIL_VIEW = {
-    "1-gkg-range-and-typical": "g/kg is copied as if it were %: min 2, max 5, typical 3 instead of 0.2/0.5/0.3 (SPEC 4.3)",
-    "2-gkg-range-typical-in-percent": "g/kg range is copied raw, so the typical 0.3 % is not converted into the same scale",
-    "3b-strict-view": "the projection drops the strictness of '< 3 %' (no max_exclusive)",
-    "3b-ph-strict-max-view": "the projection drops the strictness of pH '< 12' (no max_exclusive)",
-    "3b-ph-strict-min-view": "the projection drops the strictness of pH '> 3' (no min_exclusive)",
-    "3b-temperature-strict-view": "the projection drops the strictness of temperature '< 80' (no max_exclusive)",
-}
-XFAIL_VALIDATION = {
-    "2-gkg-range-typical-in-percent": "typical 0.3 % is rejected as outside the unconverted range 2-5",
-    "3a-strict-limit-typical-equal": "a typical value equal to a strict '<' bound is accepted",
-}
-XFAIL_DUPLICATES = {
-    "4-duplicate-typical": "a second general use.level_typical gives no error and the first one wins",
-    "4-duplicate-ph-window": "a second general use.ph_window gives no error and the first one wins",
-    "4-duplicate-temperature-max": "a second general use.process_temperature_max gives no error and the first one wins",
-}
-
-
-def marked(cases, xfail):
-    return [pytest.param(c, id=c["id"], marks=[pytest.mark.xfail(strict=True, reason="MD-01 baseline: " + xfail[c["id"]])]
-                         if c["id"] in xfail else []) for c in cases]
-
 
 def load(rel):
     return json.loads((FIX / rel).read_text(encoding="utf-8"))
@@ -104,14 +77,14 @@ def test_the_fixture_files_are_byte_identical_to_the_checked_in_list():
     assert found == listed
 
 
-@pytest.mark.parametrize("case", marked(BY_KIND["view"], XFAIL_VIEW))
+@pytest.mark.parametrize("case", BY_KIND["view"], ids=lambda c: c["id"])
 def test_usage_view_format2(case):
     view, missing = cd.usage_view(load(case["input"]), V)
     assert missing == []
     same(normalised(view), case["expect"]["usage_view_format2"])
 
 
-@pytest.mark.parametrize("case", marked(BY_KIND["view"] + BY_KIND["validation"], XFAIL_VALIDATION))
+@pytest.mark.parametrize("case", BY_KIND["view"] + BY_KIND["validation"], ids=lambda c: c["id"])
 def test_validation_errors(case):
     errors = errors_of(load(case["input"]))
     want = case["expect"]
@@ -122,7 +95,7 @@ def test_validation_errors(case):
             assert any(eid in e for e in errors), f"no error with id {eid}: {errors}"
 
 
-@pytest.mark.parametrize("case", marked(BY_KIND["duplicate_pair"], XFAIL_DUPLICATES))
+@pytest.mark.parametrize("case", BY_KIND["duplicate_pair"], ids=lambda c: c["id"])
 def test_duplicates_give_the_same_error_in_both_orders_and_no_arbitrary_view(case):
     (tag_a, file_a), (tag_b, file_b) = sorted(case["inputs"].items())
     a, b = load(file_a), load(file_b)
@@ -174,4 +147,4 @@ def test_data_only_cases_are_well_formed():
         assert (FIX / c["input"]).is_file() and json.loads((FIX / c["input"]).read_text())
         assert "expected_outcome" in c
         if c["test"] in ("6", "7", "8"):
-            assert c["layer"] == "evaluator (MD-04d)" and "recipe_context" in c
+            assert c["layer"] == "recipe-aware evaluator (not part of the reference)" and "recipe_context" in c

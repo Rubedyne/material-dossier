@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Standard version | 1.0 (public draft 8 for feedback, 2026-12-11; tag v1.0.0-draft.8) |
+| Standard version | 1.0 (public draft 9 for feedback, 2026-12-16; tag v1.0.0-draft.9) |
 | Vocabulary version | 1.0 |
 | Schema | `schema/dossier.schema.json`, `$id` `https://rubedyne.com/schemas/material-dossier/1.0/dossier.schema.json` |
 | Licence | This text: CC BY 4.0. Schemas, vocabularies and tools: Apache-2.0. See `LICENSE.md`. |
@@ -96,6 +96,11 @@ Variety lives in the **vocabularies**, not in the structure: the set of members 
 5. A percentage that expresses a concentration is % w/w unless the key's definition says otherwise.
 6. A key of the dimension `fraction` (the ISO 16128 indexes) is a number from 0 to 1. Its canonical unit is `1`;
    `%` is accepted because documents state the index that way: 58.3 % is 0.583.
+7. A conversion is exact: a consumer converts with decimal arithmetic on the number as written in the dossier (3 g/kg
+   is exactly 0.3 %, not 0.30000000000000004), and rounds only for display. The starting point is the number as an
+   ordinary JSON parser delivers it, written out with its shortest round-trip text (a double: up to about 17
+   significant digits); a consumer need not, and the reference does not, parse numbers as decimals. The usage view (6.1) applies this rule
+   to every dose. Converting never changes the dossier itself (section 7.3, "No conversion").
 
 ### 4.4 Dates
 
@@ -397,27 +402,63 @@ identified in `vocab/property-keys.json` (`views`). The rules below are normativ
 ### 6.1 `usage` — the usage view
 
 The usage view is the small, deterministic projection that formulation tools use for dose, phase, pH and
-temperature checks. It is defined as a function of the dossier:
+temperature checks. It is defined as a function of the dossier. It is a **derived view**: it is never stored in the
+dossier, and computing it never changes the dossier body (the number, unit and quote of every element stay as
+published, section 7.3 "No conversion").
 
 A property is **general** when its `basis` is `recommended`, its `subject.kind` is `neat`, and it has neither
 `scope` nor `conditions`.
 
 | Output | Source |
 |---|---|
-| `usage.min`, `usage.max` | The general `use.level`: a `range` gives both; a `limit` with `<=` or `<` gives `max` only; an `exact` gives `min` = `max`. |
-| `usage.typical` | The general `use.level_typical` (`exact`). |
+| `usage.min`, `usage.max` | The general `use.level`, **in %**: a `range` gives both; a `limit` with `<=` or `<` gives `max` only; an `exact` gives `min` = `max`. |
+| `usage.typical` | The general `use.level_typical` (`exact`), in %. |
+| `usage.min_exclusive`, `usage.max_exclusive` | `true` when the bound is strict (`limit` with `<`); `false` otherwise. |
 | `phase` | Every general `use.phase`: its nominal code is a term of `vocab/process-stages.json`; the term's `usage_view_phase` gives the letter (A water phase, B oil phase, C cool-down, D added to the hot water phase, E added to the hot oil phase). Letters are unique and keep document order. Stages without a letter are not projected. |
 | `process` | `"cold"` when a general `use.phase` has a nominal code whose term carries `usage_view_process: "cold"` (in 1.0 the stage `cold_process`); absent otherwise. |
-| `ph_window.min`, `ph_window.max` | The general `use.ph_window`: `range`, or `limit` (`>=` gives `min`, `<=` gives `max`). |
+| `ph_window.min`, `ph_window.max` | The general `use.ph_window`: `range`, or `limit` (`>=` or `>` gives `min`, `<=` or `<` gives `max`). |
+| `ph_window.min_exclusive`, `ph_window.max_exclusive` | `true` when the bound comes from a strict `limit` (`>` or `<`); `false` otherwise. |
 | `temperature.max` | The general `use.process_temperature_max`: `exact`, or `limit` with `<=` or `<`. |
+| `temperature.max_exclusive` | `true` when the bound comes from `<`; `false` otherwise. |
 | `guidance[]` | The first six statements of kind `guidance` without `scope`, in document order, text of the `default_language`, whitespace collapsed. |
 | `checklist[]` | The same for kind `checklist`. |
 
+**Doses in %.** `usage.min`, `usage.max` and `usage.typical` are percentages (% w/w, section 4.3 rule 5). The
+producer converts the dossier's value from its unit with the factor of `vocab/units.json` for the dimension of the
+key (`g/kg` 0.1, `[ppm]` and `mg/kg` 0.0001, `%` 1), by exact decimal arithmetic on the number as written
+(section 4.3 rule 7): 2-5 g/kg with a typical 3 g/kg gives 0.2-0.5 % and 0.3 %. A unit without a factor gives no
+value, and the view is incomplete. Rounding is for display only; a consumer that stores or compares a view value
+keeps the exact decimal. The dose values are decimal numbers and MUST be serialised in plain decimal notation, without
+an exponent (`100`, not `1E+2`; `0.0002`, not `2E-4`); a consumer MUST NOT rely on the string form of its
+language's decimal type.
+
+**Format.** The view has a format number, **2** in draft 9. A consumer is told, or asks for, the format of the view
+it receives; it MUST NOT guess it.
+
+- **Format 2** is the view above: doses in %, and for every bound that is present the flag `min_exclusive` or
+  `max_exclusive`. A missing flag means `false`, so a consumer reads a view whose producer omits `false` flags
+  correctly.
+- **Format 1** is the draft-8 shape: the same keys and the values in %, without any `*_exclusive` flag. Every bound
+  in it is inclusive.
+
+A producer that hands a view to a format-1 consumer MUST NOT hand over a strict bound as if it were inclusive, and
+MUST NOT round it into an inclusive one (`< 3 %` is not `max 3`). It reports that the view is **not representable**
+in format 1 instead. How an implementation signals this (the reference checker returns an empty view with a reason
+that starts with `not_representable`; a service may store a marker row) is outside this standard. A view without a
+strict bound is the same in both formats apart from the flags.
+
 Rules:
 
-1. A dossier MUST NOT contain more than one general `use.level`. Use levels for a product type, a region or a
-   condition carry `scope` or `conditions` and are not part of the usage view.
-2. `0 ≤ usage.min ≤ usage.max`, `0 < usage.max ≤ 100`; `usage.typical` lies inside the range.
+1. A dossier MUST NOT contain more than one general `use.level`, `use.level_typical`, `use.ph_window` or
+   `use.process_temperature_max`. The check reports each as an identified error (`usage.duplicate_general_level`,
+   `usage.duplicate_general_typical`, `usage.duplicate_general_ph_window`,
+   `usage.duplicate_general_temperature_max`), whatever their order, and the view does not pick one of the
+   duplicates: it carries no value for that key. Several general `use.phase` properties, one per allowed stage, are
+   valid. Use levels for a product type, a region or a condition carry `scope` or `conditions` and are not part of
+   the usage view.
+2. `0 ≤ usage.min ≤ usage.max`, `0 < usage.max ≤ 100`; `usage.typical` lies inside the range, so a typical that
+   equals a strict bound is an error (`usage.typical_on_strict_limit`: `< 3 %` with a typical 3 %), and one that
+   equals an inclusive bound is valid (`usage.typical_outside_range` for a typical beyond the range).
 3. `guidance` and `checklist` texts are limited to 300 characters. A checklist line MUST be a question that can be
    answered from the list of materials of a formula.
 4. The usage view is **complete** when it has `usage.max` and either at least one phase letter or
@@ -727,7 +768,9 @@ Sources are ranked:
 6. A candidate of the same rank from a different publisher (two distributors, two extractors) MUST NOT replace the
    active dossier automatically; the consumer decides, and SHOULD keep the active one by default.
 7. A candidate with the `version` of a dossier the consumer already holds but a different hash MUST be rejected and
-   SHOULD raise an alert.
+   SHOULD raise an alert. The comparison is made per (`dossier_id`, `version`, `representation`): the public and the
+   restricted representation of the same version are different documents with different hashes, and both are valid
+   (section 10). A second document with the same three values and different content is the conflict.
 8. When the publisher withdraws the active dossier (section 9.2), the consumer MUST stop presenting it as current
    and MAY activate the strongest remaining candidate.
 9. Replacement is of the whole dossier; dossiers are not merged. When an extracted dossier replaces a curated one,
@@ -818,7 +861,9 @@ the domain pairing is established, and SHOULD treat a key change like a domain c
 
 1. Every element and every composition component has a `visibility`: `public` (default) or `restricted`.
 2. A dossier version has a **public representation** and, optionally, a **restricted representation**. Both carry
-   the same `dossier_id` and `version`; `representation` says which one a document is.
+   the same `dossier_id` and `version`; `representation` says which one a document is. The two have different
+   content and hashes, and a consumer MUST NOT treat them as a hash conflict (section 8.2 rule 7): the identity of a
+   document is the triple (`dossier_id`, `version`, `representation`).
 3. The public representation MUST NOT contain any element or component with `visibility: "restricted"`.
 4. The restricted representation MUST contain every element of the public representation unchanged, plus the
    restricted ones.

@@ -123,7 +123,14 @@ This is the part formulation software checks formulas against. It is also all th
 | Questions a reviewer should ask of a formula | `statements` of kind `checklist` ("Is a neutralizer present?") |
 
 Only one use level may be "general" (no scope, no conditions). Everything specific to a product type, a region or a
-condition gets a `scope` or `conditions`.
+condition gets a `scope` or `conditions`. The same holds for the typical level, the pH window and the maximum
+processing temperature: one general value each. A second one is an error, and consumers do not pick between them.
+(Several `use.phase` properties are fine, one per allowed stage.)
+
+Write the dose in the unit of your data sheet: `g/kg`, `mg/kg` and `[ppm]` are accepted, and consumers convert them
+exactly to percent (3 g/kg is 0.3 %). Do not convert it yourself. "Below 3 %" is a `limit` with `<`, "up to 3 %" a
+`limit` with `<=`: consumers keep the difference, and a typical value must then differ from the excluded bound
+("below 3 %, typically 3 %" is rejected).
 
 ### 3.5 Functions, form, solubility, HLB, sensory → `profile`
 
@@ -298,6 +305,7 @@ properties, full report restricted. A public element must not point to a restric
 | Mistake | Instead |
 |---|---|
 | `"value": { "exact": 5 }` for "up to 5 %" | `limit` with `<=` |
+| A second general typical level, pH window or maximum temperature | one general value; scope or condition the others |
 | A regulatory maximum published as the recommended use level | separate properties with different `basis` |
 | Typical data labelled `specification` | `basis: "typical"` |
 | Viscosity without concentration, medium, temperature or speed | `subject` as dilution, `conditions`, `method.settings` |
@@ -326,7 +334,8 @@ Run `.venv/bin/python tools/check_dossier.py path/to/your-dossier.json` from the
 - [ ] One general recommended `use.level` with an upper bound.
 - [ ] At least one `use.phase` (water phase, oil phase, cool-down, added to the hot water phase, added to the hot
       oil phase), or `cold_process` for a material that is processed only without heating.
-- [ ] Recommended: `use.level_typical`, `use.ph_window`, `use.process_temperature_max`, a few `guidance` lines.
+- [ ] Recommended: `use.level_typical`, `use.ph_window`, `use.process_temperature_max` (one general value each), a
+      few `guidance` lines.
 - [ ] Every element has `id` and `as_of`.
 - [ ] Listed in your index with its hash.
 

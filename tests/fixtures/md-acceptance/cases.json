@@ -1,17 +1,17 @@
 {
   "format": 1,
   "base": {
-    "material_dossier": "v1.0.0-draft.8 (4ac2acb)"
+    "material_dossier": "v1.0.0-draft.9"
   },
   "decimal_comparison": "Every number in a view is compared exactly: Decimal(repr(actual)) == Decimal(expected_string). Float tolerance is not used, so 3 * 0.1 = 0.30000000000000004 fails the 0.3 expectation. Booleans compare as booleans.",
   "view_normalisation": "A missing *_exclusive flag means false (D2); the harness fills it in on the actual view for every bound that is present, expected views are written out in full.",
   "scope_notes": "Case 4 also covers duplicate general ph_window and process_temperature_max, as the fix requires an error for all three. Strict pH and temperature bounds are covered as view cases (3b) only: they have no typical value that could conflict, so 3a has no validation case for them.",
-  "error_ids": "Expected validation error ids are matched as a substring of an error message. The ids are proposals: the fix may rename them, together with this file. Today the checker has none of them, so the case fails by absence.",
+  "error_ids": "Expected validation error ids are matched as a substring of an error message. The ids are those of the draft-9 reference checker; an implementation may use other wording around them, but a consumer that adopts these fixtures matches on the id.",
   "cases": [
     {
       "id": "1-gkg-range-and-typical",
       "test": "1",
-      "layer": "standard, service",
+      "layer": "reference checker, implementations",
       "kind": "view",
       "input": "inputs/t1-gkg-range-and-typical.json",
       "note": "2-5 g/kg, typical 3 g/kg: 0.2-0.5 %, typical 0.3 %, exact decimal arithmetic (3 * 0.1 in float is 0.30000000000000004).",
@@ -51,7 +51,7 @@
     {
       "id": "2-gkg-range-typical-in-percent",
       "test": "2",
-      "layer": "standard, service",
+      "layer": "reference checker, implementations",
       "kind": "view",
       "input": "inputs/t2-gkg-range-typical-percent.json",
       "note": "2-5 g/kg with typical 0.3 %: identical to case 1.",
@@ -91,7 +91,7 @@
     {
       "id": "13-body-unchanged-after-view",
       "test": "13",
-      "layer": "standard, service",
+      "layer": "reference checker, implementations",
       "kind": "body_unchanged",
       "input": "inputs/t1-gkg-range-and-typical.json",
       "note": "SPEC 7.3 no conversion: computing the view must not touch the body; unit and value stay as given.",
@@ -121,7 +121,7 @@
     {
       "id": "3a-strict-limit-typical-equal",
       "test": "3a",
-      "layer": "standard",
+      "layer": "reference checker",
       "kind": "validation",
       "input": "inputs/t3a-strict-typical-equal.json",
       "note": "use.level < 3 % with typical 3 %: the typical value sits on an excluded bound; must be an error.",
@@ -134,7 +134,7 @@
     {
       "id": "3a-nonstrict-limit-typical-equal",
       "test": "3a",
-      "layer": "standard",
+      "layer": "reference checker",
       "kind": "validation",
       "input": "inputs/t3a-nonstrict-typical-equal.json",
       "note": "use.level <= 3 % with typical 3 %: valid.",
@@ -145,7 +145,7 @@
     {
       "id": "3a-strict-limit-typical-below",
       "test": "3a",
-      "layer": "standard",
+      "layer": "reference checker",
       "kind": "validation",
       "input": "inputs/t3a-strict-typical-below.json",
       "note": "Guard against over-rejection: < 3 % with typical 2.9 % is valid.",
@@ -156,7 +156,7 @@
     {
       "id": "3b-nonstrict-view",
       "test": "3b",
-      "layer": "standard, service",
+      "layer": "reference checker, implementations",
       "kind": "view",
       "input": "inputs/t3b-nonstrict.json",
       "note": "<= 3 %: max 3, not exclusive (same in both formats; format 1 simply has no *_exclusive keys).",
@@ -194,7 +194,7 @@
     {
       "id": "3b-strict-view",
       "test": "3b",
-      "layer": "standard, service",
+      "layer": "reference checker, implementations",
       "kind": "view",
       "input": "inputs/t3b-strict.json",
       "note": "< 3 %: format 2 carries max 3 with max_exclusive true; format 1 cannot represent it and gives a withheld not_representable line (D1/D2), never a rounded value. (No typical value: with one the dossier is invalid, see 3a.)",
@@ -236,7 +236,7 @@
     {
       "id": "3b-ph-strict-max-view",
       "test": "3a/3b (strict pH)",
-      "layer": "standard, service",
+      "layer": "reference checker, implementations",
       "kind": "view",
       "input": "inputs/t3b-ph-strict-max.json",
       "note": "pH window < 12: max 12, max_exclusive true.",
@@ -279,7 +279,7 @@
     {
       "id": "3b-ph-strict-min-view",
       "test": "3a/3b (strict pH)",
-      "layer": "standard, service",
+      "layer": "reference checker, implementations",
       "kind": "view",
       "input": "inputs/t3b-ph-strict-min.json",
       "note": "pH window > 3: min 3, min_exclusive true.",
@@ -322,7 +322,7 @@
     {
       "id": "3b-temperature-strict-view",
       "test": "3a/3b (strict temperature)",
-      "layer": "standard, service",
+      "layer": "reference checker, implementations",
       "kind": "view",
       "input": "inputs/t3b-temperature-strict.json",
       "note": "process temperature < 80 Cel: max 80, max_exclusive true.",
@@ -367,7 +367,7 @@
     {
       "id": "4-duplicate-typical",
       "test": "4",
-      "layer": "standard",
+      "layer": "reference checker",
       "kind": "duplicate_pair",
       "inputs": {
         "a-new-first": "inputs/t4-typical-a-new-first.json",
@@ -384,7 +384,7 @@
     {
       "id": "4-duplicate-ph-window",
       "test": "4",
-      "layer": "standard",
+      "layer": "reference checker",
       "kind": "duplicate_pair",
       "inputs": {
         "a-new-first": "inputs/t4-ph-window-a-new-first.json",
@@ -401,7 +401,7 @@
     {
       "id": "4-duplicate-temperature-max",
       "test": "4",
-      "layer": "standard",
+      "layer": "reference checker",
       "kind": "duplicate_pair",
       "inputs": {
         "a-new-first": "inputs/t4-temperature-max-a-new-first.json",
@@ -418,7 +418,7 @@
     {
       "id": "4-multiple-phases-stay-valid",
       "test": "4 (guard)",
-      "layer": "standard, service",
+      "layer": "reference checker, implementations",
       "kind": "view",
       "input": "inputs/t4-phases-example05.json",
       "note": "Example 05 itself: two use.phase values are valid and give phase [B, E].",
@@ -458,25 +458,23 @@
     {
       "id": "5-public-restricted-pair-and-modified-copy",
       "test": "5",
-      "layer": "standard (service: public side + modified copy only)",
+      "layer": "reference checker, implementations (an implementation that accepts only the public representation checks the public side and the modified copy)",
       "kind": "index_pair",
       "pair_dir": "t5/pair",
       "public_file": "01-humectant-active.json",
       "modified_public": "t5/modified/01-humectant-active.json",
-      "note": "Same dossier_id and version, representation public and restricted: the pair is acceptable. A public copy with changed content under the same (dossier_id, version, representation) is rejected (SPEC 8.2 rule 7). Service: the key is the triple (candidates._key_of); restricted is refused today (plan 1: public only).",
+      "note": "Same dossier_id and version, representation public and restricted: the pair is acceptable. A public copy with changed content under the same (dossier_id, version, representation) is rejected (SPEC 8.2 rule 7). The conflict key is the triple.",
       "expect": {
         "pair_errors": [],
         "modified_errors_include_any": [
           "hash does not match"
-        ],
-        "service_modified_conflict": "version_content_differs",
-        "service_restricted_refusal": "representation_not_supported"
+        ]
       }
     },
     {
       "id": "6-rinse-off-within-specific",
       "test": "6",
-      "layer": "evaluator (MD-04d)",
+      "layer": "recipe-aware evaluator (not part of the reference)",
       "kind": "data_only",
       "input": "inputs/t6-8-example01.json",
       "recipe_context": {
@@ -496,7 +494,7 @@
     {
       "id": "7-leave-on-outside-general",
       "test": "7",
-      "layer": "evaluator (MD-04d)",
+      "layer": "recipe-aware evaluator (not part of the reference)",
       "kind": "data_only",
       "input": "inputs/t6-8-example01.json",
       "recipe_context": {
@@ -516,7 +514,7 @@
     {
       "id": "8a-unknown-product-type",
       "test": "8",
-      "layer": "evaluator (MD-04d)",
+      "layer": "recipe-aware evaluator (not part of the reference)",
       "kind": "data_only",
       "input": "inputs/t6-8-example01.json",
       "recipe_context": {
@@ -536,7 +534,7 @@
     {
       "id": "8b-conflicting-specific-rules",
       "test": "8",
-      "layer": "evaluator (MD-04d)",
+      "layer": "recipe-aware evaluator (not part of the reference)",
       "kind": "data_only",
       "input": "inputs/t8-conflicting-specific.json",
       "recipe_context": {
@@ -555,7 +553,7 @@
     },
     {
       "id": "x-scoped-only-level",
-      "test": "(review 1, row 4)",
+      "test": "(extra)",
       "layer": "not in the acceptance table",
       "kind": "data_only",
       "input": "inputs/x-scoped-only-level.json",
@@ -563,7 +561,7 @@
         "current": "usage view incomplete: no general recommended use.level with an upper bound",
         "wanted": "the scoped data stays searchable; the general automatic check is switched off"
       },
-      "note": "Data only: the wanted behaviour is a design question for MD-02/MD-04."
+      "note": "Data only: the wanted behaviour is an open design question."
     }
   ]
 }
