@@ -1,0 +1,569 @@
+{
+  "format": 1,
+  "base": {
+    "material_dossier": "v1.0.0-draft.8 (4ac2acb)"
+  },
+  "decimal_comparison": "Every number in a view is compared exactly: Decimal(repr(actual)) == Decimal(expected_string). Float tolerance is not used, so 3 * 0.1 = 0.30000000000000004 fails the 0.3 expectation. Booleans compare as booleans.",
+  "view_normalisation": "A missing *_exclusive flag means false (D2); the harness fills it in on the actual view for every bound that is present, expected views are written out in full.",
+  "scope_notes": "Case 4 also covers duplicate general ph_window and process_temperature_max, as the fix requires an error for all three. Strict pH and temperature bounds are covered as view cases (3b) only: they have no typical value that could conflict, so 3a has no validation case for them.",
+  "error_ids": "Expected validation error ids are matched as a substring of an error message. The ids are proposals: the fix may rename them, together with this file. Today the checker has none of them, so the case fails by absence.",
+  "cases": [
+    {
+      "id": "1-gkg-range-and-typical",
+      "test": "1",
+      "layer": "standard, service",
+      "kind": "view",
+      "input": "inputs/t1-gkg-range-and-typical.json",
+      "note": "2-5 g/kg, typical 3 g/kg: 0.2-0.5 %, typical 0.3 %, exact decimal arithmetic (3 * 0.1 in float is 0.30000000000000004).",
+      "expect": {
+        "validation_errors": [],
+        "usage_view_format2": {
+          "usage": {
+            "min": "0.2",
+            "min_exclusive": false,
+            "max": "0.5",
+            "max_exclusive": false,
+            "typical": "0.3"
+          },
+          "phase": [
+            "B",
+            "E"
+          ],
+          "ph_window": {
+            "min": 3,
+            "max": 12,
+            "min_exclusive": false,
+            "max_exclusive": false
+          },
+          "temperature": {
+            "max": 80,
+            "max_exclusive": false
+          },
+          "guidance": [
+            "Melt into the oil phase at 70-75 °C; add the oil phase to the water phase under high shear."
+          ],
+          "checklist": [
+            "Is a fatty alcohol co-stabilizer present alongside it?"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-gkg-range-typical-in-percent",
+      "test": "2",
+      "layer": "standard, service",
+      "kind": "view",
+      "input": "inputs/t2-gkg-range-typical-percent.json",
+      "note": "2-5 g/kg with typical 0.3 %: identical to case 1.",
+      "expect": {
+        "validation_errors": [],
+        "usage_view_format2": {
+          "usage": {
+            "min": "0.2",
+            "min_exclusive": false,
+            "max": "0.5",
+            "max_exclusive": false,
+            "typical": "0.3"
+          },
+          "phase": [
+            "B",
+            "E"
+          ],
+          "ph_window": {
+            "min": 3,
+            "max": 12,
+            "min_exclusive": false,
+            "max_exclusive": false
+          },
+          "temperature": {
+            "max": 80,
+            "max_exclusive": false
+          },
+          "guidance": [
+            "Melt into the oil phase at 70-75 °C; add the oil phase to the water phase under high shear."
+          ],
+          "checklist": [
+            "Is a fatty alcohol co-stabilizer present alongside it?"
+          ]
+        }
+      }
+    },
+    {
+      "id": "13-body-unchanged-after-view",
+      "test": "13",
+      "layer": "standard, service",
+      "kind": "body_unchanged",
+      "input": "inputs/t1-gkg-range-and-typical.json",
+      "note": "SPEC 7.3 no conversion: computing the view must not touch the body; unit and value stay as given.",
+      "expect": {
+        "body_unchanged": true,
+        "kept": [
+          {
+            "id": "use-level",
+            "unit": "g/kg",
+            "value": {
+              "range": {
+                "min": 2,
+                "max": 5
+              }
+            }
+          },
+          {
+            "id": "use-typical",
+            "unit": "g/kg",
+            "value": {
+              "exact": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "3a-strict-limit-typical-equal",
+      "test": "3a",
+      "layer": "standard",
+      "kind": "validation",
+      "input": "inputs/t3a-strict-typical-equal.json",
+      "note": "use.level < 3 % with typical 3 %: the typical value sits on an excluded bound; must be an error.",
+      "expect": {
+        "validation_errors_include": [
+          "usage.typical_on_strict_limit"
+        ]
+      }
+    },
+    {
+      "id": "3a-nonstrict-limit-typical-equal",
+      "test": "3a",
+      "layer": "standard",
+      "kind": "validation",
+      "input": "inputs/t3a-nonstrict-typical-equal.json",
+      "note": "use.level <= 3 % with typical 3 %: valid.",
+      "expect": {
+        "validation_errors": []
+      }
+    },
+    {
+      "id": "3a-strict-limit-typical-below",
+      "test": "3a",
+      "layer": "standard",
+      "kind": "validation",
+      "input": "inputs/t3a-strict-typical-below.json",
+      "note": "Guard against over-rejection: < 3 % with typical 2.9 % is valid.",
+      "expect": {
+        "validation_errors": []
+      }
+    },
+    {
+      "id": "3b-nonstrict-view",
+      "test": "3b",
+      "layer": "standard, service",
+      "kind": "view",
+      "input": "inputs/t3b-nonstrict.json",
+      "note": "<= 3 %: max 3, not exclusive (same in both formats; format 1 simply has no *_exclusive keys).",
+      "expect": {
+        "validation_errors": [],
+        "usage_view_format2": {
+          "usage": {
+            "max": "3",
+            "max_exclusive": false,
+            "typical": "3"
+          },
+          "phase": [
+            "B",
+            "E"
+          ],
+          "ph_window": {
+            "min": 3,
+            "max": 12,
+            "min_exclusive": false,
+            "max_exclusive": false
+          },
+          "temperature": {
+            "max": 80,
+            "max_exclusive": false
+          },
+          "guidance": [
+            "Melt into the oil phase at 70-75 °C; add the oil phase to the water phase under high shear."
+          ],
+          "checklist": [
+            "Is a fatty alcohol co-stabilizer present alongside it?"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3b-strict-view",
+      "test": "3b",
+      "layer": "standard, service",
+      "kind": "view",
+      "input": "inputs/t3b-strict.json",
+      "note": "< 3 %: format 2 carries max 3 with max_exclusive true; format 1 cannot represent it and gives a withheld not_representable line (D1/D2), never a rounded value. (No typical value: with one the dossier is invalid, see 3a.)",
+      "expect": {
+        "validation_errors": [],
+        "usage_view_format2": {
+          "usage": {
+            "max": "3",
+            "max_exclusive": true
+          },
+          "phase": [
+            "B",
+            "E"
+          ],
+          "ph_window": {
+            "min": 3,
+            "max": 12,
+            "min_exclusive": false,
+            "max_exclusive": false
+          },
+          "temperature": {
+            "max": 80,
+            "max_exclusive": false
+          },
+          "guidance": [
+            "Melt into the oil phase at 70-75 °C; add the oil phase to the water phase under high shear."
+          ],
+          "checklist": [
+            "Is a fatty alcohol co-stabilizer present alongside it?"
+          ]
+        },
+        "usage_view_format1": {
+          "withheld": {
+            "reason": "not_representable"
+          }
+        }
+      }
+    },
+    {
+      "id": "3b-ph-strict-max-view",
+      "test": "3a/3b (strict pH)",
+      "layer": "standard, service",
+      "kind": "view",
+      "input": "inputs/t3b-ph-strict-max.json",
+      "note": "pH window < 12: max 12, max_exclusive true.",
+      "expect": {
+        "validation_errors": [],
+        "usage_view_format2": {
+          "usage": {
+            "min": "2",
+            "min_exclusive": false,
+            "max": "5",
+            "max_exclusive": false,
+            "typical": "3"
+          },
+          "phase": [
+            "B",
+            "E"
+          ],
+          "ph_window": {
+            "max": 12,
+            "max_exclusive": true
+          },
+          "temperature": {
+            "max": 80,
+            "max_exclusive": false
+          },
+          "guidance": [
+            "Melt into the oil phase at 70-75 °C; add the oil phase to the water phase under high shear."
+          ],
+          "checklist": [
+            "Is a fatty alcohol co-stabilizer present alongside it?"
+          ]
+        },
+        "usage_view_format1": {
+          "withheld": {
+            "reason": "not_representable"
+          }
+        }
+      }
+    },
+    {
+      "id": "3b-ph-strict-min-view",
+      "test": "3a/3b (strict pH)",
+      "layer": "standard, service",
+      "kind": "view",
+      "input": "inputs/t3b-ph-strict-min.json",
+      "note": "pH window > 3: min 3, min_exclusive true.",
+      "expect": {
+        "validation_errors": [],
+        "usage_view_format2": {
+          "usage": {
+            "min": "2",
+            "min_exclusive": false,
+            "max": "5",
+            "max_exclusive": false,
+            "typical": "3"
+          },
+          "phase": [
+            "B",
+            "E"
+          ],
+          "ph_window": {
+            "min": 3,
+            "min_exclusive": true
+          },
+          "temperature": {
+            "max": 80,
+            "max_exclusive": false
+          },
+          "guidance": [
+            "Melt into the oil phase at 70-75 °C; add the oil phase to the water phase under high shear."
+          ],
+          "checklist": [
+            "Is a fatty alcohol co-stabilizer present alongside it?"
+          ]
+        },
+        "usage_view_format1": {
+          "withheld": {
+            "reason": "not_representable"
+          }
+        }
+      }
+    },
+    {
+      "id": "3b-temperature-strict-view",
+      "test": "3a/3b (strict temperature)",
+      "layer": "standard, service",
+      "kind": "view",
+      "input": "inputs/t3b-temperature-strict.json",
+      "note": "process temperature < 80 Cel: max 80, max_exclusive true.",
+      "expect": {
+        "validation_errors": [],
+        "usage_view_format2": {
+          "usage": {
+            "min": "2",
+            "min_exclusive": false,
+            "max": "5",
+            "max_exclusive": false,
+            "typical": "3"
+          },
+          "phase": [
+            "B",
+            "E"
+          ],
+          "ph_window": {
+            "min": 3,
+            "max": 12,
+            "min_exclusive": false,
+            "max_exclusive": false
+          },
+          "temperature": {
+            "max": 80,
+            "max_exclusive": true
+          },
+          "guidance": [
+            "Melt into the oil phase at 70-75 °C; add the oil phase to the water phase under high shear."
+          ],
+          "checklist": [
+            "Is a fatty alcohol co-stabilizer present alongside it?"
+          ]
+        },
+        "usage_view_format1": {
+          "withheld": {
+            "reason": "not_representable"
+          }
+        }
+      }
+    },
+    {
+      "id": "4-duplicate-typical",
+      "test": "4",
+      "layer": "standard",
+      "kind": "duplicate_pair",
+      "inputs": {
+        "a-new-first": "inputs/t4-typical-a-new-first.json",
+        "b-new-last": "inputs/t4-typical-b-new-last.json"
+      },
+      "note": "a second general use.level_typical (4 %) next to 3 %, listed once before and once after the original. Same error in both orders, and the view must not depend on the order (no arbitrary pick). More than one use.phase stays valid (example 05 has two).",
+      "expect": {
+        "validation_errors_include_in_both": [
+          "usage.duplicate_general_typical"
+        ],
+        "view_independent_of_order": true
+      }
+    },
+    {
+      "id": "4-duplicate-ph-window",
+      "test": "4",
+      "layer": "standard",
+      "kind": "duplicate_pair",
+      "inputs": {
+        "a-new-first": "inputs/t4-ph-window-a-new-first.json",
+        "b-new-last": "inputs/t4-ph-window-b-new-last.json"
+      },
+      "note": "a second general use.ph_window (4-9) next to 3-12, listed once before and once after the original. Same error in both orders, and the view must not depend on the order (no arbitrary pick). More than one use.phase stays valid (example 05 has two).",
+      "expect": {
+        "validation_errors_include_in_both": [
+          "usage.duplicate_general_ph_window"
+        ],
+        "view_independent_of_order": true
+      }
+    },
+    {
+      "id": "4-duplicate-temperature-max",
+      "test": "4",
+      "layer": "standard",
+      "kind": "duplicate_pair",
+      "inputs": {
+        "a-new-first": "inputs/t4-temperature-max-a-new-first.json",
+        "b-new-last": "inputs/t4-temperature-max-b-new-last.json"
+      },
+      "note": "a second general use.process_temperature_max (<= 70) next to <= 80, listed once before and once after the original. Same error in both orders, and the view must not depend on the order (no arbitrary pick). More than one use.phase stays valid (example 05 has two).",
+      "expect": {
+        "validation_errors_include_in_both": [
+          "usage.duplicate_general_temperature_max"
+        ],
+        "view_independent_of_order": true
+      }
+    },
+    {
+      "id": "4-multiple-phases-stay-valid",
+      "test": "4 (guard)",
+      "layer": "standard, service",
+      "kind": "view",
+      "input": "inputs/t4-phases-example05.json",
+      "note": "Example 05 itself: two use.phase values are valid and give phase [B, E].",
+      "expect": {
+        "validation_errors": [],
+        "usage_view_format2": {
+          "usage": {
+            "min": "2",
+            "min_exclusive": false,
+            "max": "5",
+            "max_exclusive": false,
+            "typical": "3"
+          },
+          "phase": [
+            "B",
+            "E"
+          ],
+          "ph_window": {
+            "min": 3,
+            "max": 12,
+            "min_exclusive": false,
+            "max_exclusive": false
+          },
+          "temperature": {
+            "max": 80,
+            "max_exclusive": false
+          },
+          "guidance": [
+            "Melt into the oil phase at 70-75 °C; add the oil phase to the water phase under high shear."
+          ],
+          "checklist": [
+            "Is a fatty alcohol co-stabilizer present alongside it?"
+          ]
+        }
+      }
+    },
+    {
+      "id": "5-public-restricted-pair-and-modified-copy",
+      "test": "5",
+      "layer": "standard (service: public side + modified copy only)",
+      "kind": "index_pair",
+      "pair_dir": "t5/pair",
+      "public_file": "01-humectant-active.json",
+      "modified_public": "t5/modified/01-humectant-active.json",
+      "note": "Same dossier_id and version, representation public and restricted: the pair is acceptable. A public copy with changed content under the same (dossier_id, version, representation) is rejected (SPEC 8.2 rule 7). Service: the key is the triple (candidates._key_of); restricted is refused today (plan 1: public only).",
+      "expect": {
+        "pair_errors": [],
+        "modified_errors_include_any": [
+          "hash does not match"
+        ],
+        "service_modified_conflict": "version_content_differs",
+        "service_restricted_refusal": "representation_not_supported"
+      }
+    },
+    {
+      "id": "6-rinse-off-within-specific",
+      "test": "6",
+      "layer": "evaluator (MD-04d)",
+      "kind": "data_only",
+      "input": "inputs/t6-8-example01.json",
+      "recipe_context": {
+        "product_type": "rinse_off",
+        "dose_percent": "6"
+      },
+      "expected_outcome": {
+        "verdict": "within",
+        "rule": "use-level-rinse",
+        "range_percent": [
+          "2",
+          "8"
+        ]
+      },
+      "note": "Data only, no test yet. 6/7: example 01 has general 1-5 % and rinse_off 2-8 %. 8b adds a second, conflicting rinse_off rule 1-4 %."
+    },
+    {
+      "id": "7-leave-on-outside-general",
+      "test": "7",
+      "layer": "evaluator (MD-04d)",
+      "kind": "data_only",
+      "input": "inputs/t6-8-example01.json",
+      "recipe_context": {
+        "product_type": "leave_on",
+        "dose_percent": "6"
+      },
+      "expected_outcome": {
+        "verdict": "outside",
+        "rule": "use-level",
+        "range_percent": [
+          "1",
+          "5"
+        ]
+      },
+      "note": "Data only, no test yet. 6/7: example 01 has general 1-5 % and rinse_off 2-8 %. 8b adds a second, conflicting rinse_off rule 1-4 %."
+    },
+    {
+      "id": "8a-unknown-product-type",
+      "test": "8",
+      "layer": "evaluator (MD-04d)",
+      "kind": "data_only",
+      "input": "inputs/t6-8-example01.json",
+      "recipe_context": {
+        "product_type": null,
+        "dose_percent": "6"
+      },
+      "expected_outcome": {
+        "verdict": "undecidable",
+        "reason": "unknown_product_type",
+        "alternatives": [
+          "use-level",
+          "use-level-rinse"
+        ]
+      },
+      "note": "Data only, no test yet. 6/7: example 01 has general 1-5 % and rinse_off 2-8 %. 8b adds a second, conflicting rinse_off rule 1-4 %."
+    },
+    {
+      "id": "8b-conflicting-specific-rules",
+      "test": "8",
+      "layer": "evaluator (MD-04d)",
+      "kind": "data_only",
+      "input": "inputs/t8-conflicting-specific.json",
+      "recipe_context": {
+        "product_type": "rinse_off",
+        "dose_percent": "6"
+      },
+      "expected_outcome": {
+        "verdict": "undecidable",
+        "reason": "conflicting_specific_recommendations",
+        "alternatives": [
+          "use-level-rinse",
+          "use-level-rinse-2"
+        ]
+      },
+      "note": "Data only, no test yet. 6/7: example 01 has general 1-5 % and rinse_off 2-8 %. 8b adds a second, conflicting rinse_off rule 1-4 %."
+    },
+    {
+      "id": "x-scoped-only-level",
+      "test": "(review 1, row 4)",
+      "layer": "not in the acceptance table",
+      "kind": "data_only",
+      "input": "inputs/x-scoped-only-level.json",
+      "expected_outcome": {
+        "current": "usage view incomplete: no general recommended use.level with an upper bound",
+        "wanted": "the scoped data stays searchable; the general automatic check is switched off"
+      },
+      "note": "Data only: the wanted behaviour is a design question for MD-02/MD-04."
+    }
+  ]
+}
