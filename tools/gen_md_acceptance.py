@@ -4,7 +4,7 @@ Usage: python tools/gen_md_acceptance.py <repo root>. Copy both outputs byte for
 implementation that runs the same cases."""
 import copy, hashlib, json, shutil, sys
 from pathlib import Path
-R = Path(sys.argv[1])            # material-dossier worktree
+R = Path(sys.argv[1])            # root of a material-dossier checkout
 OUT = R / "tests/fixtures/md-acceptance"
 IN = OUT / "inputs"
 if OUT.exists(): shutil.rmtree(OUT)
